@@ -1,5 +1,6 @@
 import TypeWriter from './TypeWriter'
 import { MailIcon } from './Icons'
+import HeroWordmark from '../mark/HeroWordmark'
 
 export default function Hero() {
     const heroTitles = [
@@ -19,7 +20,7 @@ export default function Hero() {
                 <div className="hero-content">
                     <p className="hero-greeting animate-fade-up">Hi, I'm</p>
                     <h1 className="hero-name animate-fade-up delay-1">
-                        <span className="gradient-text">Kirby Bach</span>
+                        <HeroWordmark />
                     </h1>
                     <p className="hero-tagline animate-fade-up delay-2">
                         CS Student @ Notre Dame • <TypeWriter phrases={heroTitles} />

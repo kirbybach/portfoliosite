@@ -1,5 +1,11 @@
 import { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { useMark } from '../mark/selection'
+
+function Monogram() {
+    const { logo } = useMark()
+    return <img key={logo} className="nav-monogram" src={logo} alt="KB" width="64" height="48" />
+}
 
 export default function Navbar() {
     const [isOpen, setIsOpen] = useState(false)
@@ -20,7 +26,7 @@ export default function Navbar() {
     return (
         <nav className="navbar" style={{ background: scrolled ? 'rgba(10, 10, 15, 0.95)' : 'rgba(10, 10, 15, 0.8)' }}>
             <div className="nav-container">
-                <Link to="/" className="nav-logo">KB</Link>
+                <Link to="/" className="nav-logo"><Monogram /></Link>
                 <ul className={`nav-links ${isOpen ? 'active' : ''}`}>
                     {isHome ? (
                         <>
