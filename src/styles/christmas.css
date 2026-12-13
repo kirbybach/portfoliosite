@@ -112,3 +112,8 @@
         transition: none;
     }
 }
+
+/* Clear the string of lights below the fixed navigation. */
+.christmas-mode :is(.library, .more-page) {
+    padding-top: max(106px, 11svh);
+}

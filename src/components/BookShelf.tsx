@@ -37,8 +37,8 @@ const groupTitles: Record<Book['status'], string> = {
 }
 
 
-export default function BookShelf() {
-    const groups = groupByStatus([...books].reverse())
+export default function BookShelf({ collection = books }: { collection?: Book[] }) {
+    const groups = groupByStatus([...collection].reverse())
 
     return (
         <section className="bookshelf-section">

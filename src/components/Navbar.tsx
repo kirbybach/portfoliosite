@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useState, useEffect, useLayoutEffect } from 'react'
+import { Link, useLocation, useNavigationType } from 'react-router-dom'
 import { useMark } from '../mark/selection'
 
 function Monogram() {
@@ -11,9 +11,17 @@ export default function Navbar() {
     const [isOpen, setIsOpen] = useState(false)
     const [scrolled, setScrolled] = useState(false)
     const location = useLocation()
+    const navigation = useNavigationType()
     const isHome = location.pathname === '/'
-    const isMoreSection = location.pathname === '/more' || location.pathname === '/reading' || location.pathname === '/projects'
+    const isMoreSection = location.pathname === '/more' || location.pathname === '/reading'
     const isServices = location.pathname === '/services'
+
+    // Start at the first shelf or the featured link, even from deep on the homepage.
+    useLayoutEffect(() => {
+        if (navigation === 'PUSH' && ['/more', '/reading'].includes(location.pathname)) {
+            window.scrollTo({ top: 0, behavior: 'instant' })
+        }
+    }, [location.pathname, navigation])
 
     useEffect(() => {
         const handleScroll = () => setScrolled(window.scrollY > 50)
@@ -46,6 +54,7 @@ export default function Navbar() {
                     <li>
                         <Link
                             to="/more"
+                            aria-current={isMoreSection ? (location.pathname === '/more' ? 'page' : 'location') : undefined}
                             onClick={handleLinkClick}
                             className={isMoreSection ? 'nav-active' : ''}
                         >
