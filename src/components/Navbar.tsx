@@ -14,7 +14,6 @@ export default function Navbar() {
     const navigation = useNavigationType()
     const isHome = location.pathname === '/'
     const isMoreSection = location.pathname === '/more' || location.pathname === '/reading'
-    const isServices = location.pathname === '/services'
 
     // Start at the first shelf or the featured link, even from deep on the homepage.
     useLayoutEffect(() => {
@@ -54,9 +53,6 @@ export default function Navbar() {
                             <li><Link to="/" onClick={handleLinkClick}>Home</Link></li>
                         </>
                     )}
-                    <li>
-                        <Link to="/services" onClick={handleLinkClick} className={isServices ? 'nav-active' : ''}>Services</Link>
-                    </li>
                     <li>
                         <Link
                             to="/more"
