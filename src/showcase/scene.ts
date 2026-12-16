@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { createAccents } from './accents'
+import { startFlight } from './flight'
 import { models } from './models'
 
 type Model = keyof typeof models
@@ -69,18 +70,43 @@ export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, i
     let position = initial
     let target = initial
     let previous = initial
+    let unit = 1
     let step = 1
     let stepPixels = 1
     let dragOffset = 0
     let sideScale = 0.5
     let shift = 0
     let expanded = false
-    let reveal = 0
+    let noteProgress = 0
     let frame = 0
     let last = 0
     let visible = false
+    let racing = false
+    let flight: ReturnType<typeof startFlight>
+    let cell = 0
+
+    function resolution(pixels: number) {
+        cell = pixels
+        canvas.style.imageRendering = cell ? 'pixelated' : ''
+        renderer.setDrawingBufferSize(canvas.clientWidth, canvas.clientHeight,
+            cell ? 1 / cell : T.MathUtils.clamp(devicePixelRatio, 1.5, 2))
+    }
+
+    function endFlight() {
+        flight?.dispose()
+        flight = undefined
+        if (cell) resolution(0)
+    }
 
     function draw(time: number) {
+        const pose = flight?.sample(time, unit)
+        if (racing && !pose) {
+            endFlight()
+            renderer.clear()
+            return
+        }
+        if (pose && cell !== pose.cell) resolution(pose.cell)
+        const reveal = racing ? 0 : noteProgress
         const t = reduced.matches ? 0 : time / 1000
         sparkle.position.set(-0.36 + 0.5 * tilt.x + Math.sin(t * 0.7) * 0.28, 0.55 - 0.35 * tilt.y, 0.83)
 
@@ -134,25 +160,46 @@ export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, i
             shade.position.set(x, side * 0.045 - 0.61 * size, -7)
             shade.scale.set((1.05 + 0.08 * float) * width * size, 0.13 * size, 1)
             shade.material.opacity = (0.18 - 0.044 * float) * Math.sqrt(size)
+
+            if (!pose) return
+            // Blend from the current drag and pointer angles into the jump.
+            const { blend } = pose
+            accents.scale.multiplyScalar(1 - blend)
+            if (ids[i] !== 'game') {
+                group.visible = shade.visible = blend < 1
+                subject.scale.multiplyScalar(1 - blend)
+                shade.material.opacity *= 1 - blend
+                return
+            }
+            const { lerp } = T.MathUtils
+            group.position.set(lerp(x, pose.x, blend), lerp(y, pose.y, blend), group.position.z * (1 - blend))
+            subject.scale.setScalar(modelScale * lerp(size, pose.width / width, blend))
+            subject.scale.y *= 1 - pose.bounce * .22
+            subject.rotation.set(lerp(subject.rotation.x, pose.pitch, blend),
+                lerp(subject.rotation.y, pose.yaw, blend), lerp(subject.rotation.z, pose.roll, blend), 'ZXY')
+            shade.visible = pose.cell === 0
+            shade.position.set(group.position.x, lerp(shade.position.y, pose.floor, blend), -7)
+            shade.scale.set(pose.width, .09, 1)
+            shade.material.opacity = .12
         })
         renderer.render(scene, camera)
     }
 
     function requestDraw() {
-        if (visible && !frame) frame = requestAnimationFrame(animate)
+        if (visible && !frame && (!racing || flight)) frame = requestAnimationFrame(animate)
     }
 
     function animate(now: number) {
         frame = 0
         // Reserve full frame rate for interaction and throttle the idle float.
-        const idle = !dragOffset && Math.abs(position - target) < 0.001 && Math.abs(Number(expanded) - reveal) < 0.001 &&
+        const idle = !flight && !dragOffset && Math.abs(position - target) < 0.001 && Math.abs(Number(expanded) - noteProgress) < 0.001 &&
             tilt.distanceToSquared(pointer) < 0.00001
         if (!reduced.matches && idle && now - last < 32) return requestDraw()
         const dt = Math.min(now - last, 64)
         last = now
         const ease = reduced.matches ? 1 : 1 - Math.exp(-dt / 95)
         position = dragOffset ? target + dragOffset : T.MathUtils.lerp(position, target, ease)
-        reveal = T.MathUtils.lerp(reveal, Number(expanded), ease)
+        noteProgress = T.MathUtils.lerp(noteProgress, Number(expanded), ease)
         tilt.lerp(pointer, ease)
         draw(now)
         if (!reduced.matches) requestDraw()
@@ -163,7 +210,7 @@ export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, i
         if (!width || !height) return
         const style = getComputedStyle(canvas)
         // Use the same CSS layout for the hit areas, stills and 3D objects.
-        const unit = center.clientWidth
+        unit = center.clientWidth
         stepPixels = width * Number(style.getPropertyValue('--step'))
         step = stepPixels / unit
         sideScale = Number(style.getPropertyValue('--side-scale'))
@@ -173,8 +220,8 @@ export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, i
         camera.top = height / (2 * unit)
         camera.bottom = -camera.top
         camera.updateProjectionMatrix()
-        renderer.setPixelRatio(T.MathUtils.clamp(devicePixelRatio, 1.5, 2))
-        renderer.setSize(width, height, false)
+        resolution(cell)
+        flight?.measure()
         draw(reduced.matches ? 0 : performance.now())
     }
 
@@ -197,15 +244,21 @@ export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, i
         if (!reduced.matches) pointer.set(x, y)
     }
 
-    function expand(open: boolean) {
+    function expand(open: boolean, race: HTMLElement | null) {
+        endFlight()
         expanded = open
-        if (reduced.matches || !visible) reveal = Number(open)
+        racing = !!race
+        if (race && !reduced.matches && visible) flight = startFlight(race, canvas)
+        if (racing && !flight) renderer.clear()
+        if (reduced.matches || !visible) noteProgress = Number(open)
         requestDraw()
     }
 
     function onMotionChange() {
+        endFlight()
+        if (racing) renderer.clear()
         tilt.set(0, 0)
-        reveal = Number(expanded)
+        noteProgress = Number(expanded)
         select(target)
     }
 
@@ -224,6 +277,7 @@ export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, i
 
     function dispose() {
         cancelAnimationFrame(frame)
+        endFlight()
         size.disconnect()
         reduced.removeEventListener('change', onMotionChange)
         scene.traverse(child => {

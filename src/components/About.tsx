@@ -2,9 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import Experience from './Experience'
+import GuessPedal from './GuessPedal'
 import Projects from './Projects'
 import type { createShowcase } from '../showcase/scene'
 import '../showcase/showcase.css'
+import '../showcase/guess-pedal.css'
 
 const slides = [
     {
@@ -87,7 +89,9 @@ export default function About({ work, item }: AboutProps) {
     const index = model ? nearest(selection, ids.indexOf(model)) : selection
     const current = wrap(index)
     const slide = slides[current]
+    const racing = expanded && !work && slide.id === 'game'
     const canvas = useRef<HTMLCanvasElement>(null)
+    const paper = useRef<HTMLDivElement>(null)
     const center = useRef<HTMLButtonElement>(null)
     const picker = useRef<HTMLDivElement>(null)
     const scene = useRef<ReturnType<typeof createShowcase> | null>(null)
@@ -141,12 +145,13 @@ export default function About({ work, item }: AboutProps) {
         }
     }, [])
 
-    useEffect(() => {
-        scene.current?.expand(expanded)
-    }, [expanded, ready])
+    useLayoutEffect(() => {
+        scene.current?.expand(expanded, racing ? paper.current : null)
+    }, [expanded, racing, ready])
 
     function select(next: number) {
         if (work) navigate('#about', { replace: true })
+        if (racing && paper.current?.contains(document.activeElement)) center.current?.focus({ preventScroll: true })
         setNoteKey(null)
         if (next === index) scene.current?.select(next)
         setSelection(next)
@@ -203,7 +208,7 @@ export default function About({ work, item }: AboutProps) {
     }
 
     return (
-        <section id={work ?? 'about'} className="showcase" data-slide={slide.id} data-expanded={expanded} data-work={work} tabIndex={-1}
+        <section id={work ?? 'about'} className="showcase" data-slide={slide.id} data-expanded={expanded} data-work={work} data-racing={racing || undefined} tabIndex={-1}
             aria-label="About me and my work" aria-roledescription="carousel"
             style={{ '--ink': slide.color } as CSSProperties}
             onKeyDown={event => {
@@ -240,12 +245,13 @@ export default function About({ work, item }: AboutProps) {
                     onClick={openSlide}>
                     <Annotation key={slide.id} note={slide.note} summary={slide.summary} />
                 </button>
-                <div key={work ? 'work' : 'note'} id="showcase-paper" className="showcase-paper" hidden={!expanded} role="region" aria-labelledby="showcase-title"
+                <div ref={paper} key={work ? 'work' : racing ? 'race' : 'note'} id="showcase-paper" className="showcase-paper" hidden={!expanded} role="region" aria-labelledby="showcase-title"
                     onPointerDown={event => {
                         swiped.current = false
+                        if (racing && !(event.target as Element).closest('button, a')) return
                         event.stopPropagation()
                     }}>
-                    <button type="button" className="showcase-close" aria-label="Close note" onClick={dismiss}>
+                    <button type="button" className="showcase-close" aria-label={racing ? 'Close Guess Pedal' : 'Close note'} onClick={dismiss}>
                         <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor"
                             strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
                             <path d="M4 4Q9 10 18 18M18 4L4 18" />
@@ -253,6 +259,8 @@ export default function About({ work, item }: AboutProps) {
                     </button>
                     {work === 'projects' ? <Projects item={item} onBack={showList} />
                         : work === 'experience' ? <Experience item={item} onBack={showList} />
+                        : racing ? <GuessPedal href={slide.href} copy={slide.copy} canFly={ready}
+                            onReplay={() => scene.current?.expand(true, paper.current)} />
                         : slide.id !== 'projects' && <>
                             <h2 id="showcase-title">{slide.title}</h2>
                             <p>{slide.copy}</p>

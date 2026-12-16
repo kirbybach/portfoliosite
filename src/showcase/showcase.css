@@ -25,7 +25,7 @@
     isolation: isolate;
 }
 
-.showcase-stage canvas,
+.showcase-stage > canvas,
 .showcase-still,
 .showcase-center,
 .showcase-side {
@@ -37,7 +37,7 @@
     height: var(--size);
 }
 
-.showcase-stage canvas {
+.showcase-stage > canvas {
     width: 100%;
     height: calc(var(--size) * 1.6);
     pointer-events: none;
@@ -480,7 +480,7 @@
         bottom: auto;
         rotate: -20deg;
     }
-    .showcase-stage canvas {
+    .showcase-stage > canvas {
         mask-image: linear-gradient(90deg, #0008, #000 14%, #000 86%, #0008);
     }
     .showcase-side {
