@@ -34,14 +34,20 @@ export default function Navbar() {
     return (
         <nav className="navbar" style={{ background: scrolled ? 'rgba(10, 10, 15, 0.95)' : 'rgba(10, 10, 15, 0.8)' }}>
             <div className="nav-container">
-                <Link to="/" className="nav-logo"><Monogram /></Link>
+                <Link to="/" className="nav-logo" aria-label="Home" onClick={handleLinkClick}><Monogram /></Link>
                 <ul className={`nav-links ${isOpen ? 'active' : ''}`}>
                     {isHome ? (
                         <>
-                            <li><a href="#about" onClick={handleLinkClick}>About</a></li>
-                            <li><a href="#projects" onClick={handleLinkClick}>Projects</a></li>
-                            <li><a href="#experience" onClick={handleLinkClick}>Experience</a></li>
-                            <li><a href="#contact" onClick={handleLinkClick}>Contact</a></li>
+                            {['About', 'Projects', 'Experience', 'Contact'].map(label => {
+                                const hash = '#' + label.toLowerCase()
+                                const active = location.hash.split('/')[0] === hash
+                                return (
+                                    <li key={hash}>
+                                        <Link to={hash} onClick={handleLinkClick} aria-current={active ? 'location' : undefined}
+                                            className={active ? 'nav-active' : undefined}>{label}</Link>
+                                    </li>
+                                )
+                            })}
                         </>
                     ) : (
                         <>
@@ -62,7 +68,7 @@ export default function Navbar() {
                         </Link>
                     </li>
                 </ul>
-                <button className={`nav-toggle ${isOpen ? 'active' : ''}`} onClick={() => setIsOpen(!isOpen)} aria-label="Toggle navigation">
+                <button className={`nav-toggle ${isOpen ? 'active' : ''}`} onClick={() => setIsOpen(!isOpen)} aria-label="Toggle navigation" aria-expanded={isOpen}>
                     <span></span>
                     <span></span>
                     <span></span>

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import TypeWriter from './TypeWriter'
 import { MailIcon } from './Icons'
 import HeroWordmark from '../mark/HeroWordmark'
@@ -26,8 +27,8 @@ export default function Hero() {
                         CS Student @ Notre Dame • <TypeWriter phrases={heroTitles} />
                     </p>
                     <div className="hero-cta animate-fade-up delay-3">
-                        <a href="#projects" className="btn btn-primary">View My Work</a>
-                        <a href="#contact" className="btn btn-secondary">Get In Touch</a>
+                        <Link to="#projects" className="btn btn-primary">View My Work</Link>
+                        <Link to="#contact" className="btn btn-secondary">Get In Touch</Link>
                         <a
                             href="/resume.pdf"
                             className="btn btn-secondary"

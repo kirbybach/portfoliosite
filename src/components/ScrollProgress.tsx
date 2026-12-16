@@ -13,7 +13,12 @@ export default function ScrollProgress() {
         }
 
         window.addEventListener('scroll', updateProgress, { passive: true })
-        return () => window.removeEventListener('scroll', updateProgress)
+        const size = new ResizeObserver(updateProgress)
+        size.observe(document.body)
+        return () => {
+            size.disconnect()
+            window.removeEventListener('scroll', updateProgress)
+        }
     }, [])
 
     return (

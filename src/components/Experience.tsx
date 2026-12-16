@@ -1,11 +1,15 @@
+import WorkNote, { type WorkProps } from './WorkNote'
+import { BoxIcon } from './Icons'
+
 const experiences = [
     {
         date: 'August 2026 – Present',
-        title: 'Campus Lead',
+        id: 'openai',
+        title: 'OpenAI',
+        subtitle: 'Campus Lead',
         company: 'OpenAI • Notre Dame, Indiana',
         url: 'https://openai.com/',
-        logo: '/images/openai-logo.png',
-        logoAlt: 'OpenAI logo',
+        icon: <img src="/images/openai-logo.png" alt="" />,
         details: [
             'Serve as a Campus Lead for the OpenAI Student Collective, working to ensure that AI benefits students at the University of Notre Dame',
             'Host workshops, studio hours, and other opportunities for students to explore, learn, and build with ChatGPT and OpenAI tools',
@@ -14,11 +18,12 @@ const experiences = [
     },
     {
         date: 'May 2026 – August 2026',
-        title: 'Application Developer Intern',
+        id: 'kahua',
+        title: 'Kahua',
+        subtitle: 'Application Developer Intern',
         company: 'Kahua • Alpharetta, Georgia',
         url: 'https://kahua.com',
-        logo: '/images/kahua-logo.png',
-        logoAlt: 'Kahua logo',
+        icon: <img src="/images/kahua-logo.png" alt="" />,
         details: [
             'Won Best Presentation award at an internal hackathon for building a React app that used the Kahua API to capture asset photos, populate records, and support inspection workflows',
             "Developed automated unit tests in C# using .NET for Kahua's WinUI platform, expanding validation of core desktop workflows and improving regression coverage",
@@ -27,11 +32,12 @@ const experiences = [
     },
     {
         date: 'January 2026 – Present',
-        title: 'President',
+        id: 'cs4good',
+        title: 'CS4Good',
+        subtitle: 'President',
         company: 'CS For Good Club • Notre Dame, Indiana',
         url: 'https://sites.nd.edu/cs4good/',
-        logo: '/images/cs4good-text-logo.png',
-        logoAlt: 'CS For Good logo',
+        icon: <img src="/images/cs4good-text-logo.png" alt="" />,
         details: [
             'Led a 75-member student organization dedicated to developing software solutions for local nonprofits',
             'Oversaw 7+ technical projects, bridging client requirements with student development teams',
@@ -40,7 +46,10 @@ const experiences = [
     },
     {
         date: 'May 2025 – May 2026',
-        title: 'Software Intern',
+        id: 'rover',
+        icon: <BoxIcon />,
+        title: 'Rover House Cleaners',
+        subtitle: 'Software Intern',
         company: 'Rover House Cleaners • Dallas, Texas',
         details: [
             'Designed and deployed an automation workflow to reduce manual data entry and client communication time by 5-10 hours weekly using the OpenPhone and Airtable APIs and Google Apps Script',
@@ -50,41 +59,19 @@ const experiences = [
     },
 ]
 
-export default function Experience() {
+export default function Experience(props: WorkProps) {
     return (
-        <section id="experience" className="experience section">
-            <div className="container">
-                <h2 className="section-title"><span className="gradient-text">Experience</span></h2>
-                <div className="timeline">
-                    {experiences.map((exp, i) => (
-                        <div key={i} className="timeline-item glass-card">
-                            <div className="timeline-header">
-                                <div>
-                                    <div className="timeline-date">{exp.date}</div>
-                                    <h3 className="timeline-title">{exp.title}</h3>
-                                    <p className="timeline-company">
-                                        {exp.url ? (
-                                            <a href={exp.url} target="_blank" rel="noreferrer">{exp.company}</a>
-                                        ) : exp.company}
-                                    </p>
-                                </div>
-                                {exp.logo && (
-                                    <a href={exp.url} target="_blank" rel="noreferrer" className="timeline-logo-link" aria-label={`Visit ${exp.company}`}>
-                                        <img
-                                            className="timeline-logo"
-                                            src={exp.logo}
-                                            alt={exp.logoAlt}
-                                        />
-                                    </a>
-                                )}
-                            </div>
-                            <ul className="timeline-details">
-                                {exp.details.map((d, j) => <li key={j}>{d}</li>)}
-                            </ul>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        </section>
+        <WorkNote {...props} title="Experience" entries={experiences}>
+            {role => <>
+                <h3>{role.subtitle}</h3>
+                <p className="work-meta">{role.date}</p>
+                <ul>{role.details.map(detail => <li key={detail}>{detail}</li>)}</ul>
+                {role.url ? (
+                    <a className="showcase-link" href={role.url} target="_blank" rel="noreferrer">
+                        {role.company} <span aria-hidden="true">↗</span>
+                    </a>
+                ) : <p>{role.company}</p>}
+            </>}
+        </WorkNote>
     )
 }
