@@ -83,7 +83,53 @@ const projects: Project[] = [
     }
 ]
 
-export default function Projects(props: WorkProps) {
+function selectProject(event: React.KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
+    if (event.key === 'Enter' && event.target instanceof HTMLHeadingElement) {
+        const list = event.currentTarget.querySelector('.work-list')
+        const highlighted = list?.querySelector<HTMLAnchorElement>('a:hover') ?? list?.querySelector('a')
+        highlighted?.click()
+        return
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
+    const links = Array.from(event.currentTarget.querySelectorAll<HTMLAnchorElement>('.work-list a'))
+    if (!links.length) return
+    event.preventDefault()
+    const index = links.findIndex(link => link === document.activeElement)
+    const next = event.key === 'ArrowDown' ? links[index + 1] ?? links[0] : links[index - 1] ?? links[links.length - 1]
+    next.focus({ preventScroll: true })
+    next.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+}
+
+export default function Projects({ onClose, ...props }: WorkProps & { onClose: () => void }) {
+    return (
+        <div className="project-screen" onKeyDown={selectProject}>
+            {/* A constant green channel keeps the interference horizontal. */}
+            <svg width="0" height="0" aria-hidden="true">
+                <filter id="crt-tear" colorInterpolationFilters="sRGB">
+                    <feTurbulence type="fractalNoise" baseFrequency="0 .085" numOctaves="2" />
+                    <feColorMatrix values="3 0 0 0 -1   0 0 0 0 .5   0 0 0 0 0   0 0 0 0 1" result="bands" />
+                    <feDisplacementMap in="SourceGraphic" in2="bands" scale="64" xChannelSelector="R" yChannelSelector="G" />
+                </filter>
+            </svg>
+            <div className="project-output">
+                <button type="button" className="showcase-close" onClick={onClose} aria-label="Close projects">
+                    <svg width="18" height="18" viewBox="0 0 9 9" fill="currentColor" aria-hidden="true">
+                        <path d="M0 0h2v1h1v1h1v1h1V2h1V1h1V0h2v2H8v1H7v1H6v1h1v1h1v1h1v2H7V8H6V7H5V6H4v1H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0z" />
+                    </svg>
+                </button>
+                <ProjectFiles {...props} />
+                <div className="project-keys" aria-hidden="true">
+                    <span><kbd>↑↓</kbd> Select</span>
+                    <span><kbd>Enter</kbd> Open</span>
+                    <span><kbd>Esc</kbd> Exit</span>
+                </div>
+            </div>
+        </div>
+    )
+}
+
+function ProjectFiles(props: WorkProps) {
     return (
         <WorkNote {...props} title="Projects" entries={projects}>
             {project => <>

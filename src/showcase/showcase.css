@@ -293,7 +293,7 @@
 
 .showcase-link:hover { text-decoration: underline; }
 
-/* Projects and roles use the same taped note as the personal bio. */
+/* Roles use the same taped note as the personal bio. */
 .showcase[data-work] .showcase-paper {
     left: 49%;
     width: min(40%, 468px);
@@ -525,6 +525,5 @@
     .work-page > h2 { margin-bottom: 6px; }
     .work-list a { gap: 7px; grid-template-columns: 24px 1fr 18px; }
     .work-icon img { width: 36px; height: 36px; }
-    [data-work="projects"] .work-subtitle { display: none; }
     .work-list strong { font-size: 16px; }
 }

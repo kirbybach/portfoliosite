@@ -218,31 +218,34 @@ function house() {
     return house
 }
 
-function terminal() {
-    const mac = new T.Group()
-    const blue = enamel('#387dff')
-    const shell = enamel('#77b6ff')
-    const navy = enamel('#122355')
-    const screen = enamel('#071534', 0.24, 0.21)
-    const phosphor = enamel('#97fff5')
-    phosphor.emissive.set('#41fdd8').multiplyScalar(1.4)
+export class ProjectComputer extends T.Group {
+    readonly prompt = new T.Group()
 
-    block(mac, [2.98, 2.91, 2.18], [0, 0.18, -0.18], 0.31, blue)
-    block(mac, [3, 2.99, 0.58], [0, 0.16, 0.92], 0.23, shell)
-    block(mac, [2.56, 2.02, 0.32], [0, 0.42, 1.13], 0.16, blue)
-    block(mac, [2.38, 1.85, 0.28], [0, 0.42, 1.18], 0.14, navy)
-    block(mac, [2.22, 1.69, 0.28], [0, 0.42, 1.21], 0.14, screen)
-    for (const sign of [-1, 1]) {
-        block(mac, [0.61, 0.15, 0.055], [-0.39, 0.43 + sign * 0.16, 1.36], 0.026, phosphor).rotation.z = -sign * 0.67
+    constructor() {
+        super()
+        const blue = enamel('#387dff')
+        const navy = enamel('#122355')
+        const phosphor = enamel('#a0d8ff')
+        phosphor.emissive.set('#419cff').multiplyScalar(1.4)
+
+        block(this, [2.98, 2.91, 2.18], [0, 0.18, -0.18], 0.31, blue)
+        block(this, [3, 2.99, 0.58], [0, 0.16, 0.92], 0.23, '#77b6ff')
+        block(this, [2.56, 2.02, 0.32], [0, 0.42, 1.13], 0.16, blue)
+        block(this, [2.38, 1.85, 0.28], [0, 0.42, 1.18], 0.14, navy)
+        block(this, [2.22, 1.69, 0.28], [0, 0.42, 1.21], 0.14, enamel('#071534', 0.24, 0.21))
+        this.add(this.prompt)
+        this.prompt.position.y = 0.42
+        for (const sign of [-1, 1]) {
+            block(this.prompt, [0.61, 0.15, 0.055], [-0.39, 0.01 + sign * 0.16, 1.36], 0.026, phosphor).rotation.z = -sign * 0.67
+        }
+        block(this.prompt, [0.62, 0.15, 0.055], [0.44, -0.3, 1.36], 0.026, phosphor)
+        block(this, [0.22, 0.14, 0.07], [-1, -0.92, 1.21], 0.03, phosphor)
+        block(this, [1.02, 0.1, 0.06], [0.66, -0.91, 1.2], 0.03, navy)
+        block(this, [2.5, 0.32, 1.93], [0, -1.38, 0.06], 0.12, '#1e4ec7')
+        for (let i = 0; i < 6; i++) {
+            block(this, [0.08, 0.56, 0.09], [1.46, 0.94, 0.2 - i * 0.18], 0.04, navy)
+        }
     }
-    block(mac, [0.62, 0.15, 0.055], [0.44, 0.12, 1.36], 0.026, phosphor)
-    block(mac, [0.22, 0.14, 0.07], [-1, -0.92, 1.21], 0.03, phosphor)
-    block(mac, [1.02, 0.1, 0.06], [0.66, -0.91, 1.2], 0.03, navy)
-    block(mac, [2.5, 0.32, 1.93], [0, -1.38, 0.06], 0.12, '#1e4ec7')
-    for (let i = 0; i < 6; i++) {
-        block(mac, [0.08, 0.56, 0.09], [1.48, 0.94, 0.2 - i * 0.18], 0.04, navy)
-    }
-    return mac
 }
 
 function raceCar() {
@@ -306,5 +309,5 @@ export const models = {
     openai: { create: openAI, rotation: [0.21, -0.32, -0.05], width: 0.94 },
     kahua: { create: kahua, rotation: [0.16, -0.28, 0.11], width: 0.9 },
     rover: { create: house, rotation: [0.23, -0.48, -0.07], width: 0.83 },
-    projects: { create: terminal, rotation: [0.21, -0.43, -0.08], width: 0.73 },
+    projects: { create: () => new ProjectComputer(), rotation: [0.21, -0.43, -0.08], width: 0.73 },
 } as const

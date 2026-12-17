@@ -7,6 +7,7 @@ import Projects from './Projects'
 import type { createShowcase } from '../showcase/scene'
 import '../showcase/showcase.css'
 import '../showcase/guess-pedal.css'
+import '../showcase/terminal.css'
 
 const objects = [
     { id: 'about', title: 'About me', caption: 'Notre Dame CS ’28', color: '#efa91a', to: '#about/me' },
@@ -25,6 +26,7 @@ type Selection = SkyObject['id'] | 'experience' | null
 
 function placement(object: SkyObject, selected: Selection) {
     if (!selected || selected === 'game') return 'orbit'
+    if (selected === 'projects' && object.id === 'projects') return 'orbit'
     if (selected === 'experience' && object.to.startsWith('#experience/')) return 'role'
     return object.id === selected ? 'solo' : 'away'
 }
@@ -39,6 +41,7 @@ export default function About({ work, item }: AboutProps) {
     const selected = activeObject?.id ?? work
     const expanded = selected !== null
     const racing = selected === 'game'
+    const showingProjects = selected === 'projects'
     const canvas = useRef<HTMLCanvasElement>(null)
     const paper = useRef<HTMLDivElement>(null)
     const map = useRef<HTMLDivElement>(null)
@@ -94,8 +97,8 @@ export default function About({ work, item }: AboutProps) {
     }, [])
 
     useLayoutEffect(() => {
-        scene.current?.focus(racing ? paper.current : null)
-    }, [selected, racing, ready])
+        scene.current?.focus({ race: racing ? paper.current : null, computer: showingProjects ? paper.current : null })
+    }, [selected, racing, showingProjects, ready])
 
     useLayoutEffect(() => {
         if (activeObject) returnTo.current = activeObject.id
@@ -166,7 +169,7 @@ export default function About({ work, item }: AboutProps) {
                                 aria-label={state === 'role' ? title : undefined} inert={!interactive}
                                 state={state === 'role' ? { fromWorkList: true } : undefined}
                                 style={{ '--ink': object.color } as CSSProperties}>
-                                {!ready && state !== 'away' && !racing && (
+                                {!ready && state !== 'away' && !racing && !showingProjects && (
                                     <span className="showcase-still" aria-hidden="true">
                                         {rendering === 'preview' && <img alt="" src={`/images/showcase/${id}.webp`} />}
                                     </span>
@@ -183,19 +186,20 @@ export default function About({ work, item }: AboutProps) {
                         )
                     })}
                 </div>
-                <div ref={paper} key={work ?? selected} className="showcase-paper" hidden={!expanded}
+                <div ref={paper} key={work ?? selected} className={showingProjects ? 'project-computer' : 'showcase-paper'} hidden={!expanded}
+                    data-renderer={showingProjects ? rendering : undefined}
                     role="region" aria-labelledby="showcase-title" tabIndex={-1}>
-                    <button type="button" className="showcase-close" aria-label={racing ? 'Close Guess Pedal' : 'Close note'} onClick={dismiss}>
+                    {!showingProjects && <button type="button" className="showcase-close" aria-label={racing ? 'Close Guess Pedal' : 'Close note'} onClick={dismiss}>
                         <svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor"
                             strokeWidth="2.5" strokeLinecap="round" aria-hidden="true">
                             <path d="M4 4Q9 10 18 18M18 4L4 18" />
                         </svg>
-                    </button>
-                    {work === 'projects' ? <Projects item={item} onBack={showList} />
+                    </button>}
+                    {showingProjects ? <Projects item={item} onBack={showList} onClose={dismiss} />
                         : work === 'experience' ? <Experience item={item} onBack={showList} highlighted={highlighted} />
                         : racing ? <GuessPedal href="https://guesspedal.com/" canFly={ready}
                             copy="You get 60 seconds on a new course every day. Send a friend your score and they can race your ghost."
-                            onReplay={() => scene.current?.focus(paper.current)} />
+                            onReplay={() => scene.current?.focus({ race: paper.current })} />
                         : selected === 'about' && <>
                             <h2 id="showcase-title">About me</h2>
                             <p>I’m Kirby. I study computer science at Notre Dame, class of 2028.</p>
