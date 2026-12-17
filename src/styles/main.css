@@ -2,8 +2,6 @@
    DESIGN SYSTEM - Crayon / Hand-Drawn
    =================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Patrick+Hand&family=Permanent+Marker&display=swap');
-
 :root {
     --bg-primary: #fffdf7;
     --bg-secondary: #f5f0e8;

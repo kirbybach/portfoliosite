@@ -14,20 +14,20 @@ export default function HomePage() {
     const work = section === 'projects' || section === 'experience' ? section : null
 
     useLayoutEffect(() => {
-        // Work links share the carousel's scroll position. Leave normal scroll
+        // The map and its details share one scroll position. Leave normal scroll
         // restoration alone when going back to an unanchored homepage.
         if (!section && navigation === 'POP') return
         const destination = document.getElementById(section || 'hero')
-        if (!work) destination?.focus({ preventScroll: true })
+        if (!work && !item) destination?.focus({ preventScroll: true })
         destination?.scrollIntoView({ behavior: navigation === 'POP' ? 'instant' : 'auto' })
-    }, [key, navigation, section, work])
+    }, [key, navigation, section, item, work])
 
     return (
         <>
             <ScrollProgress />
             <Navbar />
             <Hero />
-            <About work={work} item={item} />
+            <About work={work} item={work || section === 'about' ? item : undefined} />
             <Contact />
             <Footer />
         </>

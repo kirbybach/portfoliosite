@@ -5,8 +5,8 @@ import { logoUrl, selectStyle } from './selection'
 type Pose = typeof start
 const clamp = (angle: number) => Math.max(-1.25, Math.min(1.25, angle))
 
-export function animateWordmark(canvas: HTMLCanvasElement, handle: HTMLButtonElement, initial: number) {
-  const { mark, glint, draw, resize, dispose, setStyle, prepare } = createWordmark(canvas, initial)
+export async function animateWordmark(canvas: HTMLCanvasElement, handle: HTMLButtonElement, initial: number) {
+  const { mark, glint, draw, resize, dispose, setStyle, prepare, warm } = await createWordmark(canvas, initial)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const events = new AbortController()
   const options = { signal: events.signal }
@@ -19,13 +19,11 @@ export function animateWordmark(canvas: HTMLCanvasElement, handle: HTMLButtonEle
   let drag: { id: number; x: number; y: number; origin: Pose; moved: boolean } | undefined
   const pointer = { x: 0, y: 0, near: 0 }
 
-  // Build only the next set of letters while idle, so the first click feels immediate.
-  let preload = 0
+  // Only precompute the next style, and only off the main thread.
   function prepareNext() {
-    clearTimeout(preload)
     const next = (index + 1) % styles.length
     new Image().src = logoUrl(next)
-    preload = window.setTimeout(() => prepare(next), 800)
+    warm(next)
   }
 
   function requestDraw() {
@@ -59,9 +57,12 @@ export function animateWordmark(canvas: HTMLCanvasElement, handle: HTMLButtonEle
     draw(pose)
   }
 
-  function changeStyle() {
+  async function changeStyle() {
     index = (index + 1) % styles.length
-    setStyle(index)
+    const requested = index
+    const geometry = await prepare(requested)
+    if (events.signal.aborted || index !== requested) return
+    setStyle(index, geometry)
     selectStyle(index)
     popped = performance.now()
     target = start
@@ -159,7 +160,6 @@ export function animateWordmark(canvas: HTMLCanvasElement, handle: HTMLButtonEle
 
   return () => {
     cancelAnimationFrame(frame)
-    clearTimeout(preload)
     events.abort()
     size.disconnect()
     dispose()

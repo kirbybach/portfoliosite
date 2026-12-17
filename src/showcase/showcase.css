@@ -1,62 +1,46 @@
 .showcase {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: min(960px, 100svh - 136px);
-    padding-block: 36px;
+    display: grid;
+    place-items: center;
+    min-height: min(950px, 100svh - 74px);
+    padding-block: 20px;
     scroll-margin-top: 74px;
     overflow: hidden;
-    background: var(--bg-primary);
     color: var(--text-primary);
+    background: var(--bg-primary);
 }
 
 .showcase-stage {
     --size: min(29vw, clamp(230px, 44svh, 368px));
-    --step: 0.296;
-    --side-scale: 0.49;
-    --shift: 0.18;
-    width: min(100%, 1220px);
-    height: max(370px, var(--size) * 1.55);
     position: relative;
-    touch-action: pan-y pinch-zoom;
+    width: min(100%, 1220px);
+    height: clamp(460px, 100svh - 114px, 758px);
+    container-type: size;
     user-select: none;
-    cursor: grab;
     isolation: isolate;
 }
 
-.showcase-stage > canvas,
-.showcase-still,
-.showcase-center,
-.showcase-side {
+.showcase-stage > canvas, .sky-orbits {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    translate: -50% -50%;
-    width: var(--size);
-    height: var(--size);
-}
-
-.showcase-stage > canvas {
+    inset: 0;
     width: 100%;
-    height: calc(var(--size) * 1.6);
+    height: 100%;
     pointer-events: none;
 }
 
-.showcase-still {
-    pointer-events: none;
-    width: calc(var(--size) * 1.6);
-    height: auto;
+.sky-orbits {
+    fill: none;
+    stroke: #628bbe;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-dasharray: 3 9;
+    opacity: .27;
+    rotate: 2deg;
 }
 
-.showcase-still:not([data-side="0"]) {
-    top: calc(50% - var(--size) * 0.045);
-    scale: var(--side-scale);
-    opacity: 0.84;
+.sky-orbits path:nth-child(2) {
+    opacity: .4;
+    stroke-dasharray: 2 9;
 }
-
-.showcase-still[data-side="-1"] { left: calc(50% - var(--step) * 100%); }
-.showcase-still[data-side="1"] { left: calc(50% + var(--step) * 100%); }
 
 .showcase button {
     color: inherit;
@@ -70,153 +54,167 @@
     border-radius: 10px;
 }
 
-.showcase-center {
-    z-index: 1;
-    cursor: pointer;
+/* Each link is centered on its orbit. Its width is one model unit, shared
+   by the still render and the live Three.js scene. */
+.sky-object {
+    --piece: min(17cqw, 29cqh);
+    position: absolute;
+    translate: -50% -50%;
+    display: block;
+    width: var(--piece);
+    aspect-ratio: 1;
+    color: var(--text-primary);
+    border: 0;
+    -webkit-tap-highlight-color: transparent;
 }
 
-.showcase-details {
+.sky-object[data-object="about"] {
+    left: 50%;
+    top: 49%;
+    width: calc(1.32 * var(--piece));
+    --angle: 4deg;
+}
+
+.sky-object[data-object="openai"] {
+    left: 22%;
+    top: 20%;
+    width: calc(.78 * var(--piece));
+    --angle: -4deg;
+}
+
+.sky-object[data-object="club"] {
+    left: 18%;
+    top: 64%;
+    aspect-ratio: 1.33;
+    --angle: 3deg;
+}
+
+.sky-object[data-object="game"] {
+    left: 81%;
+    top: 25%;
+    aspect-ratio: 1.36;
+    --angle: 2deg;
+}
+
+.sky-object[data-object="projects"] {
+    left: 77%;
+    top: 68%;
+    width: calc(.94 * var(--piece));
+    --angle: -3deg;
+}
+
+.showcase-still {
     position: absolute;
-    inset: 0;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: 160%;
+    max-width: none;
     pointer-events: none;
 }
 
-.showcase-note {
+.showcase-still img { width: 100%; }
+
+.sky-note {
     position: absolute;
-    left: 111%;
-    bottom: 87%;
-    width: min(13em, 29vw);
-    rotate: 4deg;
+    left: 50%;
+    top: 100%;
+    translate: -50% 0;
+    rotate: var(--angle);
+    padding: calc(.11 * var(--piece)) 6px 6px;
+    text-align: center;
+    white-space: nowrap;
+    text-shadow: 0 1px 6px var(--bg-primary), 0 -1px 5px var(--bg-primary);
+    font: 400 clamp(17px, 1.7cqw, 21px)/1.14 var(--font-body);
     color: var(--text-primary);
-    text-align: left;
-    font: 400 clamp(18px, 1.7vw, 23px)/1.21 var(--font-body);
-    pointer-events: auto;
 }
 
-.showcase-label {
-    display: inline-block;
-    font-size: 1.28em;
-    line-height: 1.1;
-    color: var(--accent-blue-dark);
+.sky-title {
     position: relative;
+    display: inline-block;
+    font-size: 1.36em;
+    color: var(--accent-blue-dark);
 }
 
-.showcase-label::after {
+.sky-title::after {
     content: '';
     position: absolute;
     z-index: -1;
-    left: -2%;
-    right: -2%;
-    bottom: -0.12em;
-    height: 0.19em;
+    left: -3%;
+    right: -3%;
+    bottom: -.04em;
+    height: .2em;
     background: var(--ink);
     border-radius: 80% 45% 65% 25%;
     rotate: -1deg;
-    opacity: 0.72;
+    opacity: .75;
 }
 
-.showcase-summary {
+.sky-caption {
     display: block;
-    margin-top: 0.52em;
-    text-wrap: balance;
+    margin-top: .27em;
 }
 
-.showcase-note svg {
-    position: absolute;
-    display: block;
-    width: calc(var(--size) * 0.22);
-    right: 103%;
-    bottom: 1.1em;
-    rotate: -23deg;
-    color: var(--accent-blue-dark);
+[data-object="about"] .sky-note {
+    padding-top: calc(.22 * var(--piece));
+    font-size: clamp(20px, 1.95cqw, 24px);
 }
+
+[data-object="projects"] .sky-note { padding-top: calc(.1 * var(--piece)); }
+
+.sky-note svg { display: none; }
 
 @media (min-width: 741px) {
-    .showcase:is([data-slide="game"], [data-slide="club"], [data-slide="openai"]) .showcase-note svg {
-        bottom: 0;
+    [data-object="about"] .sky-note {
+        top: calc(50% - 32cqh);
+        left: 79%;
+        translate: -50% -50%;
+        text-align: left;
+        padding: 0;
     }
+    .sky-note svg {
+        display: block;
+        position: absolute;
+        color: var(--accent-blue-dark);
+        width: min(5.7cqw, 9cqh);
+        right: 96%;
+        top: 55%;
+    }
+    [data-object="club"] .sky-note { left: 69%; }
+    [data-object="projects"] .sky-note { left: 71%; }
+    [data-object="game"] .sky-note { left: 58%; }
+    [data-object="openai"] .sky-note { left: 45%; }
 }
 
-.showcase-side {
-    left: 2%;
-    translate: 0 -50%;
-    width: 32%;
-    height: 56%;
-    display: flex;
-    align-items: center;
-    padding-inline: 1.5%;
-}
+.sky-object:is(:hover, :focus-visible) .sky-note { rotate: 0deg; }
+.sky-object:is(:hover, :focus-visible) .sky-title::after { height: .45em; }
 
-.showcase-side[data-side="1"] {
-    left: auto;
-    right: 2%;
-    justify-content: flex-end;
-}
-
-.showcase-side[data-side="-1"] svg { scale: -1 1; }
-
-.showcase-side svg {
+/* On opening an entry, its model moves to the left of the note. */
+.showcase[data-expanded="true"] :is(.sky-note, .sky-orbits),
+.sky-object[data-state="away"] {
+    opacity: 0;
     pointer-events: none;
-    color: var(--border-color);
-    width: clamp(42px, 4vw, 52px);
 }
 
-.showcase-stage:active,
-.showcase-stage:active > button { cursor: grabbing; }
+.sky-object:not([data-state="orbit"]) .sky-note { visibility: hidden; }
 
-.showcase-picker {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.sky-object[data-state="solo"] {
+    left: 30%;
+    top: 50%;
+    width: calc(.88 * var(--size));
 }
 
-.showcase-picker button {
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 44px;
+.sky-object[data-state="role"] {
+    width: min(13cqw, 23cqh);
 }
 
-.showcase-picker button::after {
-    content: '';
-    width: 11px;
-    height: 11px;
-    border: 2px solid #92908c;
-    border-radius: 47% 53% 42% 57%;
-    rotate: -16deg;
-}
+[data-object="openai"][data-state="role"] { left: 16%; top: 29%; }
+.sky-object[data-object="kahua"][data-state="role"] { left: 36%; top: 39%; }
+[data-object="club"][data-state="role"] { left: 16%; top: 63%; width: min(15cqw, 25cqh); }
+.sky-object[data-object="rover"][data-state="role"] { left: 35%; top: 72%; }
+.sky-object:is([data-object="kahua"], [data-object="rover"])[data-state="away"] { left: 35%; top: 50%; }
 
-.showcase-picker button:nth-child(even)::after { rotate: 30deg; }
-
-.showcase-picker button[aria-current]::after {
-    scale: 1.25;
-    border-color: var(--accent-blue-dark);
-    background: var(--accent-blue);
-}
-
-.showcase-status {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    overflow: hidden;
-}
-
-/* The selected object turns to make room for a note on the same sheet of paper. */
-.showcase[data-expanded="true"] .showcase-details,
-.showcase[data-expanded="true"] .showcase-still:not([data-side="0"]) {
-    display: none;
-}
-
-.showcase[data-expanded="true"] .showcase-center,
-.showcase[data-expanded="true"] .showcase-still {
-    left: calc(50% - var(--shift) * 100%);
-    scale: 0.88;
-}
-
-@media (min-width: 741px) {
-    .showcase[data-expanded="true"] .showcase-side { width: 10%; }
-}
+.showcase-paper:focus { outline: none; }
 
 .showcase-paper {
     position: absolute;
@@ -280,7 +278,7 @@
 
 .showcase-link:hover { text-decoration: underline; }
 
-/* Projects and roles use the same taped note as the personal slides. */
+/* Projects and roles use the same taped note as the personal bio. */
 .showcase[data-work] .showcase-paper {
     left: 49%;
     width: min(40%, 468px);
@@ -337,10 +335,15 @@
 
 .work-icon {
     display: grid;
+    grid-template-columns: 100%;
     place-items: center;
 }
 
-.work-icon img { max-height: 30px; }
+.work-icon img {
+    width: 42px;
+    height: 42px;
+    max-width: none;
+}
 .work-icon svg { width: 22px; height: 22px; }
 .work-subtitle {
     display: block;
@@ -362,9 +365,9 @@
     color: #1d579a;
 }
 
-.work-list a:is(:hover, :focus-visible) strong,
-.work-list a:is(:hover, :focus-visible) .work-icon { color: #1d579a; }
-.work-list a:is(:hover, :focus-visible) .work-arrow { transform: translateX(4px); }
+.work-list a:is(:hover, :focus-visible, [data-highlight]) strong,
+.work-list a:is(:hover, :focus-visible, [data-highlight]) .work-icon { color: #1d579a; }
+.work-list a:is(:hover, :focus-visible, [data-highlight]) .work-arrow { transform: translateX(4px); }
 .showcase .work-list a:focus-visible { outline-offset: -2px; }
 
 .showcase .work-back {
@@ -403,25 +406,13 @@
 .work-detail a { font-size: 16px; }
 .work-demo { width: 100%; height: auto; margin-top: 6px; border-radius: 4px; }
 
-@media (hover: hover) {
-    .showcase-side:hover svg {
-        color: var(--accent-blue-dark);
-        transform: translateX(4px) rotate(-7deg);
-    }
-    .showcase-picker button:hover::after { border-color: var(--accent-blue-dark); }
-    .showcase-center:hover .showcase-note { rotate: 2deg; }
-    .showcase-center:hover .showcase-label::after { opacity: 1; }
-}
 
 @media (prefers-reduced-motion: no-preference) {
-    .showcase-details { animation: draw-in 400ms ease-out; }
-    .showcase-note { animation: summary-float 4.6s ease-in-out infinite alternate; }
+    .sky-note, .sky-orbits { transition: opacity 150ms, rotate 220ms; }
+    .sky-title::after { transition: height 180ms; }
     .showcase-paper { animation: draw-in 310ms 80ms ease-out backwards; }
     .work-page { animation: page-in 220ms ease-out; }
     .work-arrow { transition: transform 180ms; }
-    .showcase-side svg, .showcase-picker button::after, .showcase-note {
-        transition: transform 200ms, scale 200ms, rotate 200ms, color 200ms;
-    }
 }
 
 @keyframes draw-in {
@@ -434,85 +425,90 @@
     to { opacity: 1; transform: none; }
 }
 
-@keyframes summary-float {
-    from { transform: translateY(4px); }
-    to { transform: translateY(-5px); }
+@media (min-width: 741px) and (max-height: 680px) {
+    .sky-note { font-size: 17px; }
+    [data-object="about"] .sky-note { font-size: 20px; }
+    .sky-object[data-object="projects"] { top: 65%; }
+    .sky-object[data-object="game"] { top: 21%; }
+    .showcase[data-work] .showcase-paper { --paper-height: clamp(356px, 100svh - 148px, 465px); }
 }
 
 @media (max-width: 940px) {
-    .showcase-stage {
-        --size: 34vw;
-        --step: 0.32;
-        --side-scale: 0.4;
-        --shift: 0.19;
-    }
-    .showcase-side { left: 1.5%; width: 28%; padding-inline: 0; }
-    .showcase-side[data-side="1"] { right: 1.5%; }
-    .showcase-note { left: 104%; bottom: 90%; }
+    .showcase-stage { --size: 34vw; }
     .showcase-paper { left: 51%; width: 38%; padding: 34px 21px 19px; }
     .work-list a { gap: 9px; }
 }
 
 @media (max-width: 740px) {
-    .showcase {
-        min-height: min(850px, 100svh - 118px);
-        padding-top: clamp(56px, 50vw - 105px, 90px);
-    }
     .showcase-stage {
-        --size: min(52vw, clamp(200px, 40svh, 292px));
-        --step: 0.46;
-        --shift: 0;
-        height: max(364px, var(--size) * 1.57);
+        --size: min(52vw, 292px);
+        height: clamp(446px, 100svh - 114px, 790px);
+        max-width: 530px;
     }
-    .showcase-note {
-        left: 50%;
-        bottom: 118%;
-        translate: -50% 0;
-        width: 13.8em;
-        rotate: -3deg;
-        text-align: center;
-        font-size: clamp(17px, 4.8vw, 20px);
+
+    .sky-object { --piece: min(31cqw, 18cqh); }
+    .sky-object[data-object="openai"] { left: 22%; top: 13%; }
+    .sky-object[data-object="game"] { left: 76%; top: 14.5%; }
+    .sky-object[data-object="about"] { top: 44%; width: calc(1.14 * var(--piece)); --angle: -2deg; }
+    .sky-object[data-object="club"] { left: 22%; top: 79%; }
+    .sky-object[data-object="projects"] { left: 75%; top: 78%; }
+    .sky-note { font-size: clamp(14px, 4cqw, 18px); }
+    [data-object="about"] .sky-note { font-size: clamp(16px, 4.6cqw, 20px); }
+    .sky-orbits { rotate: -7deg; }
+    .sky-orbits ellipse { vector-effect: non-scaling-stroke; transform: translateY(20px) scale(1, 1.04); }
+    .sky-orbits path { display: none; }
+    .showcase .sky-object:is([data-state="solo"], [data-state="role"]) {
+        width: 0;
+        visibility: hidden;
     }
-    .showcase-note svg {
-        right: -4%;
-        width: 2.6em;
-        top: 99%;
-        bottom: auto;
-        rotate: -20deg;
-    }
-    .showcase-stage > canvas {
-        mask-image: linear-gradient(90deg, #0008, #000 14%, #000 86%, #0008);
-    }
-    .showcase-side {
-        top: auto;
-        bottom: -44px;
-        translate: none;
-        width: 20%;
-        align-items: end;
-        justify-content: center;
-        height: 81%;
-        padding: 0;
-    }
-    .showcase-side[data-side="1"] { justify-content: center; }
-    .showcase-side svg { width: 42px; height: 44px; }
+
     .showcase-paper { left: 50%; translate: -50% -50%; width: min(82%, 320px); }
-    .showcase[data-expanded="true"] .showcase-still { display: none; }
-    .showcase[data-expanded="true"] .showcase-side { height: 48px; }
     .showcase[data-work] .showcase-paper {
         left: 50%;
-        top: auto;
-        bottom: 18px;
-        translate: -50% 0;
         width: min(88%, 388px);
-        --paper-height: clamp(360px, 50svh + 56px, 472px);
+        --paper-height: clamp(360px, 100svh - 178px, 490px);
     }
     .work-page { padding-block: 26px 16px; }
+}
+
+@media (max-width: 740px) and (min-height: 805px) {
+    /* A row of floating marks sits above the paper on taller phones. */
+    .showcase .sky-object[data-state="role"] {
+        visibility: visible;
+        width: min(18cqw, 90px);
+        top: 12%;
+    }
+    .showcase [data-state="role"][data-object="openai"] { left: 15%; }
+    .showcase [data-state="role"][data-object="kahua"] { left: 38%; }
+    .showcase [data-state="role"][data-object="club"] { left: 62%; }
+    .showcase [data-state="role"][data-object="rover"] { left: 85%; }
+    .showcase .sky-object[data-state="solo"] {
+        visibility: visible;
+        left: 50%;
+        top: 12%;
+        width: min(32cqw, 14cqh);
+    }
+    .showcase .sky-object[data-state="solo"][data-object="about"] {
+        top: 20%;
+        width: min(43cqw, 25cqh);
+    }
+    .showcase[data-expanded="true"]:not([data-racing]) .showcase-paper { top: 59%; }
+}
+
+@media (max-width: 740px) and (max-height: 700px) {
+    .sky-object { --piece: min(30cqw, 17.5cqh); }
+    .sky-note { font-size: 14px; }
+    [data-object="about"] .sky-note { font-size: 16px; }
+    .sky-object[data-object="game"] { top: 12%; }
+    .sky-object[data-object="openai"] { top: 11%; }
+    .sky-object[data-object="about"] { top: 43%; }
 }
 
 @media (max-width: 370px), (min-width: 741px) and (max-width: 975px), (max-height: 706px) {
     .work-page { padding: 22px 16px 12px; }
     .work-page > h2 { margin-bottom: 6px; }
     .work-list a { gap: 7px; grid-template-columns: 24px 1fr 18px; }
+    .work-icon img { width: 36px; height: 36px; }
     [data-work="projects"] .work-subtitle { display: none; }
     .work-list strong { font-size: 16px; }
 }

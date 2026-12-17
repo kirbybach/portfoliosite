@@ -22,7 +22,7 @@ function polygon(points: [number, number][], bevel = 0.7) {
     return charm(new T.Shape(points.map(([x, y]) => new T.Vector2(x, y))), bevel)
 }
 
-// Each slide has its own loose pieces. In these local coordinates the central
+// Each object has its own loose pieces. In these local coordinates the central
 // Notre Dame monogram is 100 units wide, with the camera looking down the Z axis.
 export function createAccents(id: keyof typeof models) {
     const accents = new T.Group()
@@ -95,6 +95,14 @@ export function createAccents(id: keyof typeof models) {
         star(-42, -29, 14, 0.55, teal)
         star(45, -29, 19, 1.04, teal)
         star(56, -14, -7, 0.57, mint)
+    } else if (id === 'kahua') {
+        rays(cluster(-42, 37, 12))
+        star(50, 14, -11, .68)
+        star(37, -31, 14, .93, enamel('#ff6042'))
+    } else if (id === 'rover') {
+        star(-46, 34, 10, .94)
+        star(-56, 18, -14, .58)
+        star(50, -21, 8, .82, enamel('#378bff'))
     } else if (id === 'projects') {
         const blue = enamel('#2876ff', 0.34, 0.24)
         const code = cluster(-50, 48, 12, 0.08)

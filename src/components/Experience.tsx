@@ -1,5 +1,4 @@
 import WorkNote, { type WorkProps } from './WorkNote'
-import { BoxIcon } from './Icons'
 
 const experiences = [
     {
@@ -9,7 +8,7 @@ const experiences = [
         subtitle: 'Campus Lead',
         company: 'OpenAI • Notre Dame, Indiana',
         url: 'https://openai.com/',
-        icon: <img src="/images/openai-logo.png" alt="" />,
+        icon: <img src="/images/showcase/openai.webp" alt="" />,
         details: [
             'Serve as a Campus Lead for the OpenAI Student Collective, working to ensure that AI benefits students at the University of Notre Dame',
             'Host workshops, studio hours, and other opportunities for students to explore, learn, and build with ChatGPT and OpenAI tools',
@@ -23,7 +22,7 @@ const experiences = [
         subtitle: 'Application Developer Intern',
         company: 'Kahua • Alpharetta, Georgia',
         url: 'https://kahua.com',
-        icon: <img src="/images/kahua-logo.png" alt="" />,
+        icon: <img src="/images/showcase/kahua.webp" alt="" />,
         details: [
             'Won Best Presentation award at an internal hackathon for building a React app that used the Kahua API to capture asset photos, populate records, and support inspection workflows',
             "Developed automated unit tests in C# using .NET for Kahua's WinUI platform, expanding validation of core desktop workflows and improving regression coverage",
@@ -37,7 +36,7 @@ const experiences = [
         subtitle: 'President',
         company: 'CS For Good Club • Notre Dame, Indiana',
         url: 'https://sites.nd.edu/cs4good/',
-        icon: <img src="/images/cs4good-text-logo.png" alt="" />,
+        icon: <img src="/images/showcase/club.webp" alt="" />,
         details: [
             'Led a 75-member student organization dedicated to developing software solutions for local nonprofits',
             'Oversaw 7+ technical projects, bridging client requirements with student development teams',
@@ -47,7 +46,7 @@ const experiences = [
     {
         date: 'May 2025 – May 2026',
         id: 'rover',
-        icon: <BoxIcon />,
+        icon: <img src="/images/showcase/rover.webp" alt="" />,
         title: 'Rover House Cleaners',
         subtitle: 'Software Intern',
         company: 'Rover House Cleaners • Dallas, Texas',

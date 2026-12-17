@@ -175,6 +175,49 @@ function openAI() {
     return knot
 }
 
+function kahua() {
+    const badge = new T.Group()
+    const orange = enamel('#ff9109', 0.25)
+    const red = enamel('#ef1539', 0.22)
+    // Five K shapes around the center of the mark.
+    const letter = outline([
+        [124, -86], [161, -86], [161, -12], [248, -96], [248, -48],
+        [184, 0], [248, 52], [248, 99], [161, 18], [161, 86], [124, 86],
+    ])
+    const glyph = relief(letter, 47, 6).translate(0, 0, -23.5)
+    const dot = new T.CylinderGeometry(27, 27, 47, 32).rotateX(Math.PI / 2)
+    for (let i = 0; i < 5; i++) {
+        const angle = i * Math.PI * 2 / 5
+        add(badge, glyph, i === 0 ? red : orange, [0, 0, 0]).rotation.z = angle
+        add(badge, dot, orange, [84 * Math.cos(angle), 84 * Math.sin(angle), 0])
+    }
+    return badge
+}
+
+function house() {
+    const house = new T.Group()
+    const siding = enamel('#94d9ff')
+    const roof = enamel('#3473ed', .23)
+    const porcelain = enamel('#fff9e5')
+    const brass = enamel('#ffb31c', .42)
+    const walls = outline([[-1.36, 1.4], [-1.36, -.45], [0, -1.57], [1.36, -.45], [1.36, 1.4]])
+    add(house, relief(walls, 2, .085), siding, [0, 0, -1])
+    for (const side of [-1, 1]) {
+        block(house, [2.36, .34, 2.48], [side * .83, 1, 0], .11, roof).rotation.z = -side * .668
+        block(house, [.13, .91, .88], [side * 1.37, -.4, 0], .06, porcelain)
+        block(house, [.14, .69, .65], [side * 1.4, -.4, 0], .05, '#367bb9')
+    }
+    block(house, [2.98, .22, 2.24], [0, -1.35, 0], .08, roof)
+    block(house, [.46, .91, .5], [.99, 1.18, -.55], .06, porcelain)
+    block(house, [.57, .17, .61], [.99, 1.65, -.55], .055, '#ff7950')
+    block(house, [1.07, 1.6, .14], [0, -.48, 1.11], .07, porcelain)
+    block(house, [.85, 1.5, .15], [0, -.54, 1.15], .07, '#ff704a')
+    add(house, new T.SphereGeometry(.09, 16, 10), brass, [.25, -.57, 1.27])
+    add(house, new T.CylinderGeometry(.29, .29, .12, 32), brass, [0, .83, 1.1]).rotation.x = Math.PI / 2
+    add(house, new T.TorusGeometry(.29, .065, 10, 32), porcelain, [0, .83, 1.16])
+    return house
+}
+
 function terminal() {
     const mac = new T.Group()
     const blue = enamel('#387dff')
@@ -261,5 +304,7 @@ export const models = {
     game: { create: raceCar, rotation: [0.39, 0.66, -0.075], width: 1.14 },
     club: { create: cs4good, rotation: [0.14, -0.35, 0.1], width: 1.07 },
     openai: { create: openAI, rotation: [0.21, -0.32, -0.05], width: 0.94 },
+    kahua: { create: kahua, rotation: [0.16, -0.28, 0.11], width: 0.9 },
+    rover: { create: house, rotation: [0.23, -0.48, -0.07], width: 0.83 },
     projects: { create: terminal, rotation: [0.21, -0.43, -0.08], width: 0.73 },
 } as const

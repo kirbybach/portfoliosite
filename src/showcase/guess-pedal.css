@@ -1,12 +1,9 @@
 /* The same paper opening and sunset artwork as the original Guess Pedal card. */
 [data-racing] .showcase-stage > canvas {
     z-index: 3;
-    mask-image: none;
-    height: max(440px, var(--size) * 1.6);
 }
 
 [data-racing] .showcase-still { display: none; }
-[data-racing] .showcase-center { pointer-events: none; }
 
 [data-racing] .showcase-paper {
     --inset: clamp(44px, 5.4vw, 80px);
@@ -196,9 +193,7 @@
     [data-racing] .showcase-paper {
         --inset: clamp(38px, 10vw, 48px);
         width: round(down, min(100%, 501px), 3px);
-        height: max(100%, clamp(396px, 100svh - 192px, 438px));
-        top: auto;
-        bottom: -7px;
+        height: clamp(396px, 100svh - 192px, 438px);
         grid-template-rows: 1fr auto auto;
         grid-template-columns: minmax(0, 1fr);
         gap: 12px;

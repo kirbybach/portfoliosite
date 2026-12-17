@@ -11,15 +11,25 @@ export default function HeroWordmark() {
   useEffect(() => {
     let cancelled = false
     let stop: (() => void) | undefined
-    import('./animate').then(({ animateWordmark }) => {
-      if (cancelled || !ref.current || !handle.current) return
-      stop = animateWordmark(ref.current, handle.current, initial.current)
-      setReady(true)
-    }).catch((error) => {
-      console.warn('Using the still wordmark because 3D is unavailable.', error)
+    // Opening a project or the galaxy directly doesn't need a second WebGL
+    // context for the offscreen hero.
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      import('./animate').then(async ({ animateWordmark }) => {
+        if (cancelled || !ref.current || !handle.current) return
+        const dispose = await animateWordmark(ref.current, handle.current, initial.current)
+        if (cancelled) return dispose()
+        stop = dispose
+        setReady(true)
+      }).catch((error) => {
+        console.warn('Using the still wordmark because 3D is unavailable.', error)
+      })
     })
+    observer.observe(ref.current!)
     return () => {
       cancelled = true
+      observer.disconnect()
       stop?.()
     }
   }, [])

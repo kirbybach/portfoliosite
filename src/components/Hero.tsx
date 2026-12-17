@@ -62,6 +62,8 @@ export default function Hero() {
                     </div>
                     <img
                         src="/images/kirby-photo.jpg"
+                        srcSet="/images/kirby-photo.webp 540w, /images/kirby-photo.jpg 819w"
+                        sizes="(max-width: 768px) 180px, 280px"
                         alt="Kirby Bach"
                         className="hero-image"
                     />

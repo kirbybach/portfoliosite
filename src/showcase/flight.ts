@@ -4,9 +4,9 @@ const { lerp, smoothstep } = MathUtils
 const touchdown = 1.08
 const colors = ['#ffb432', '#fff09b', '#ff6842', '#e64734']
 
-// The car stays in the carousel's WebGL scene. This little canvas only draws
+// The car stays in the map's WebGL scene. This little canvas only draws
 // the paper breaking up behind it, the exhaust and the dust at the tires.
-export function startFlight(paper: HTMLElement, canvas: HTMLCanvasElement) {
+export function startFlight(paper: HTMLElement, canvas: HTMLCanvasElement, car: HTMLElement) {
     const pixels = paper.querySelector<HTMLCanvasElement>('.race-pixels')!
     const racer = paper.querySelector<HTMLElement>('.race-sprite')!
     const context = pixels.getContext('2d')
@@ -16,6 +16,7 @@ export function startFlight(paper: HTMLElement, canvas: HTMLCanvasElement) {
     paper.dataset.flight = 'air'
     const paperColor = getComputedStyle(paper).getPropertyValue('--bg-primary')
     let cx = 0, cy = 0, landing = 0, ground = 0
+    let startX = 0, startY = 0, startWidth = 0
     let spriteWidth = 0
     let radius = 0, viewWidth = 0, viewHeight = 0
 
@@ -29,6 +30,9 @@ export function startFlight(paper: HTMLElement, canvas: HTMLCanvasElement) {
         cy = view.top + view.height / 2 - box.top
         viewWidth = view.width
         viewHeight = view.height
+        startX = cx + car.offsetLeft - viewWidth / 2
+        startY = cy + car.offsetTop - viewHeight / 2
+        startWidth = car.offsetWidth * 1.14
         landing = sprite.left + sprite.width / 2 - box.left
         ground = sprite.bottom - sprite.height / 12 - box.top
         spriteWidth = sprite.width
@@ -66,18 +70,19 @@ export function startFlight(paper: HTMLElement, canvas: HTMLCanvasElement) {
     // Work in layout pixels until the last step so different camera scales
     // and aspect ratios all finish on the same two points of contact.
     function path(t: number, unit: number) {
-        const windup = smoothstep(t, 0, .16)
-        const launch = smoothstep(t, .14, .56)
+        const windup = smoothstep(t, 0, .14)
+        const launch = smoothstep(t, .08, .59)
         const turn = smoothstep(t, .52, touchdown + .04)
         const fall = Math.max(0, (t - .68) / (touchdown - .68))
         const impact = Math.max(0, t - touchdown)
         const bounce = Math.sin(impact * 34) * Math.exp(-impact * 15)
         const left = cx - Math.min(viewWidth / 2 - unit * .53, pixels.width * .29, unit * .78)
         const top = cy - Math.min(unit * .57, pixels.height * .36, viewHeight / 2 - unit * .44)
-        const width = lerp(unit * (1.14 + .12 * launch), spriteWidth * .93, smoothstep(t, .49, 1.02))
-        const x = lerp(lerp(cx + windup * unit * .06, left, launch), landing, turn)
+        const approach = lerp(startWidth, unit * 1.26, smoothstep(t, .06, .43))
+        const width = lerp(approach, spriteWidth * .93, smoothstep(t, .49, 1.02))
+        const x = lerp(lerp(startX + windup * unit * .04, left, launch), landing, turn)
         const y = lerp(
-            lerp(cy + windup * unit * .07, top, smoothstep(t, .17, .68)),
+            lerp(lerp(startY, cy + unit * .06, smoothstep(t, .03, .32)), top, smoothstep(t, .29, .68)),
             ground - width * .194, Math.min(1, fall * fall)
         ) + 7 * bounce
         const yaw = lerp(.66, Math.PI * .5, launch) + Math.PI * .5 * smoothstep(t, .54, 1)
@@ -136,7 +141,7 @@ export function startFlight(paper: HTMLElement, canvas: HTMLCanvasElement) {
         return {
             blend: smoothstep(t, 0, .16), x: (x - cx) / unit, y: (cy - y) / unit,
             width: width / unit, pitch: lerp(.39, .025, smoothstep(t, .4, 1)),
-            yaw, roll, bounce, floor: lerp(-.61, (cy - ground) / unit, smoothstep(t, .16, .79)),
+            yaw, roll, bounce, floor: lerp((cy - startY - startWidth * .38) / unit, (cy - ground) / unit, smoothstep(t, .12, .47)),
             cell: t < .79 ? 0 : t < .9 ? 2 : t < 1 ? 3 : 6,
         }
     }

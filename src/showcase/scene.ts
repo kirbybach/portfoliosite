@@ -23,7 +23,7 @@ function softShadow() {
     }))
 }
 
-export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, ids: Model[], initial: number) {
+export function createShowcase(canvas: HTMLCanvasElement, nodes: { id: Model, link: HTMLElement }[]) {
     const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true })
     const scene = new T.Scene()
     const camera = new T.OrthographicCamera(-2, 2, 1, -1, 0.1, 30)
@@ -46,7 +46,7 @@ export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, i
     scene.add(key, rim, sparkle, new T.HemisphereLight(0xfffafa, 0x848fd1, 1.05))
 
     const shadow = softShadow()
-    const objects = ids.map(id => {
+    function createObject(id: Model) {
         const { create, width, rotation } = models[id]
         const model = create()
         const bounds = new T.Box3()
@@ -62,26 +62,26 @@ export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, i
         shade.material = shadow.material.clone()
         scene.add(group, shade)
         return { group, subject, modelScale, accents, shade, width, rotation }
-    })
+    }
+
+    const objects = nodes.map(({ id, link }) => ({
+        id, link, current: new T.Vector3(), target: new T.Vector3(), hover: 0,
+        parts: null as ReturnType<typeof createObject> | null,
+    }))
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)')
     const pointer = new T.Vector2()
     const tilt = new T.Vector2()
-    let position = initial
-    let target = initial
-    let previous = initial
+    let highlighted: Model | null = null
     let unit = 1
-    let step = 1
-    let stepPixels = 1
-    let dragOffset = 0
-    let sideScale = 0.5
-    let shift = 0
-    let expanded = false
-    let noteProgress = 0
+    let viewWidth = 0
+    let viewHeight = 0
+    let moving = false
     let frame = 0
     let last = 0
     let visible = false
     let racing = false
+    let replaying = false
     let flight: ReturnType<typeof startFlight>
     let cell = 0
 
@@ -106,67 +106,47 @@ export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, i
             return
         }
         if (pose && cell !== pose.cell) resolution(pose.cell)
-        const reveal = racing ? 0 : noteProgress
         const t = reduced.matches ? 0 : time / 1000
         sparkle.position.set(-0.36 + 0.5 * tilt.x + Math.sin(t * 0.7) * 0.28, 0.55 - 0.35 * tilt.y, 0.83)
 
-        objects.forEach(({ group, subject, modelScale, accents, shade, width, rotation }, i) => {
-            // Keep the closest copy of each item on a continuous, wrapping track.
-            const delta = i - position
-            let offset = delta - Math.round(delta / ids.length) * ids.length
-            // An open note only shows its outgoing and incoming models, even
-            // when their slides are several positions apart in the carousel.
-            const jump = Math.abs(target - previous)
-            if (expanded && reveal > 0.99 && !dragOffset && jump > 1) {
-                if ((i - target) % ids.length === 0) offset = (target - position) / jump
-                else if ((i - previous) % ids.length === 0) offset = (previous - position) / jump
-                else offset = 2
-            }
-            const distance = Math.abs(offset)
-            // Let the outgoing pieces recede before they pass behind the navigation arrows.
-            const exit = T.MathUtils.smoothstep(distance, 1, 1.36)
-            group.visible = shade.visible = exit < 1
+        objects.forEach(({ id, parts, current, hover }, i) => {
+            if (!parts) return
+            const { group, subject, modelScale, accents, shade, width, rotation } = parts
+            const size = current.z * (1 + 0.085 * hover)
+            group.visible = shade.visible = size > 0.002 && (!pose || id === 'game' || (!replaying && pose.blend < 1))
             if (!group.visible) return
-
-            const side = T.MathUtils.smoothstep(distance, 0, 1)
-            const focus = 1 - side
-            const float = reduced.matches ? 0 : Math.sin(t * 1.48 + i * 2.2)
-            // Make room beside the selected model for the note. On phones it takes
-            // the place of the model, so the controls stay in reach.
-            const size = (focus + side * sideScale) * (1 - exit) * (1 - reveal * (shift ? side + 0.12 * focus : 1))
-            const x = shift ? step * offset * (1 - 0.52 * reveal) - shift * reveal
-                : step * offset + side * offset * reveal
-            const y = float * 0.043 * Math.sqrt(size) + side * 0.045
-            group.position.set(x, y, -2.63 * side - 3.5 * exit)
+            // Small, out-of-phase orbits keep each model within its own link.
+            const wave = (speed: number, phase = 0) => reduced.matches ? 0 : Math.sin(t * speed + i * 2.2 + phase)
+            const float = wave(1.28 + 0.08 * i)
+            const depth = wave(0.72, 1.1)
+            const x = current.x + size * (0.043 * wave(0.91) + 0.032 * tilt.x)
+            const y = current.y + size * (0.055 * float - 0.035 * tilt.y + 0.038 * hover)
+            const pitch = tilt.y * 0.14 + wave(1.08, 0.8) * 0.075
+            const yaw = tilt.x * 0.23 + depth * 0.18 + hover * 0.24
+            group.position.set(x, y, 0.19 * depth + 0.4 * hover)
             subject.scale.setScalar(modelScale * size)
-            const turn = -Math.sin(Math.PI * reveal) * 0.25 * focus
-            const pitch = focus * (tilt.y * 0.24 + Math.sin(t * 0.91) * 0.075)
-            const yaw = focus * (tilt.x * 0.52 + Math.sin(t * 0.83) * 0.18) - offset * 0.17
-            subject.rotation.set(rotation[0] + pitch, rotation[1] + yaw + turn, rotation[2] + float * 0.032, 'ZXY')
+            subject.rotation.set(rotation[0] + pitch, rotation[1] + yaw, rotation[2] + float * 0.038, 'ZXY')
 
-            // Keep the marks behind the model, even as it shrinks. The scene's
-            // warm fog softens them and fades them out on the side slides.
-            accents.visible = focus > 0.05
-            accents.position.set(0, -float * 0.017, -4.4 - 1.3 * side - 0.8 * reveal)
+            // The little enamel pieces sit farther back in the warm fog.
+            accents.position.set(0, -float * 0.02, -5.25 + hover * 0.54)
             accents.scale.setScalar(size / 100)
             accents.rotation.set(pitch * 0.46, yaw * 0.52, float * 0.028, 'ZXY')
             accents.children.forEach((piece, j) => {
-                const wave = Math.sin(t * 0.85 + j * 2.1 + i)
-                piece.rotation.x = 0.2 + wave * 0.08
-                piece.rotation.y = (j % 2 ? 0.38 : -0.38) + wave * 0.18
+                const wobble = wave(0.85, j * 2.1)
+                piece.rotation.x = 0.2 + wobble * 0.08
+                piece.rotation.y = (j % 2 ? 0.38 : -0.38) + wobble * 0.18
             })
 
-            // A higher object casts a broader, fainter shadow at the same ground level.
-            shade.position.set(x, side * 0.045 - 0.61 * size, -7)
-            shade.scale.set((1.05 + 0.08 * float) * width * size, 0.13 * size, 1)
-            shade.material.opacity = (0.18 - 0.044 * float) * Math.sqrt(size)
+            const floor = id === 'game' || id === 'club' ? 0.43 : 0.61
+            shade.position.set(x, current.y - floor * current.z, -7)
+            shade.scale.set((0.94 + 0.08 * float) * width * size, 0.115 * size, 1)
+            shade.material.opacity = (0.16 - 0.044 * float) * Math.sqrt(size)
 
             if (!pose) return
-            // Blend from the current drag and pointer angles into the jump.
+            // Blend from the current orbit and pointer angles into the jump.
             const { blend } = pose
             accents.scale.multiplyScalar(1 - blend)
-            if (ids[i] !== 'game') {
-                group.visible = shade.visible = blend < 1
+            if (id !== 'game') {
                 subject.scale.multiplyScalar(1 - blend)
                 shade.material.opacity *= 1 - blend
                 return
@@ -192,74 +172,85 @@ export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, i
     function animate(now: number) {
         frame = 0
         // Reserve full frame rate for interaction and throttle the idle float.
-        const idle = !flight && !dragOffset && Math.abs(position - target) < 0.001 && Math.abs(Number(expanded) - noteProgress) < 0.001 &&
-            tilt.distanceToSquared(pointer) < 0.00001
-        if (!reduced.matches && idle && now - last < 32) return requestDraw()
+        if (!flight && !moving && !reduced.matches && now - last < 32) return requestDraw()
         const dt = Math.min(now - last, 64)
         last = now
-        const ease = reduced.matches ? 1 : 1 - Math.exp(-dt / 95)
-        position = dragOffset ? target + dragOffset : T.MathUtils.lerp(position, target, ease)
-        noteProgress = T.MathUtils.lerp(noteProgress, Number(expanded), ease)
+        const ease = reduced.matches ? 1 : 1 - Math.exp(-dt / 100)
         tilt.lerp(pointer, ease)
+        moving = tilt.distanceToSquared(pointer) > 0.00001
+        for (const object of objects) {
+            object.current.lerp(object.target, ease)
+            const hover = Number(highlighted === object.id && !reduced.matches)
+            object.hover = T.MathUtils.lerp(object.hover, hover, ease)
+            if (object.current.distanceToSquared(object.target) > 0.00001 || Math.abs(object.hover - hover) > 0.001) moving = true
+        }
         draw(now)
         if (!reduced.matches) requestDraw()
     }
 
-    function resize() {
+    // The CSS positions of the links also place the WebGL models and their
+    // fallback images. Read layout on resize or navigation, never per frame.
+    function layout() {
         const { clientWidth: width, clientHeight: height } = canvas
         if (!width || !height) return
-        const style = getComputedStyle(canvas)
-        // Use the same CSS layout for the hit areas, stills and 3D objects.
-        unit = center.clientWidth
-        stepPixels = width * Number(style.getPropertyValue('--step'))
-        step = stepPixels / unit
-        sideScale = Number(style.getPropertyValue('--side-scale'))
-        shift = width * Number(style.getPropertyValue('--shift')) / unit
-        camera.right = width / (2 * unit)
-        camera.left = -camera.right
-        camera.top = height / (2 * unit)
-        camera.bottom = -camera.top
-        camera.updateProjectionMatrix()
-        resolution(cell)
-        flight?.measure()
-        draw(reduced.matches ? 0 : performance.now())
-    }
-
-    function select(index: number) {
-        previous = target
-        target = index
-        dragOffset = 0
-        pointer.set(0, 0)
-        if (reduced.matches || !visible) position = index
+        const resized = width !== viewWidth || height !== viewHeight
+        if (resized) {
+            viewWidth = width
+            viewHeight = height
+            unit = Math.min(width * 0.52, height * 0.51, 368)
+            camera.right = width / (2 * unit)
+            camera.left = -camera.right
+            camera.top = height / (2 * unit)
+            camera.bottom = -camera.top
+            camera.updateProjectionMatrix()
+            resolution(cell)
+            flight?.measure()
+        }
+        for (const object of objects) {
+            const { link, target, current } = object
+            const size = link.dataset.state === 'away' ? 0 : link.offsetWidth / unit
+            // Build each mesh once, on the first view that actually uses it.
+            if (size && !object.parts) object.parts = createObject(object.id)
+            target.set((link.offsetLeft - width / 2) / unit, (height / 2 - link.offsetTop) / unit, size)
+            if (resized || !visible || reduced.matches) current.copy(target)
+        }
+        moving = true
         requestDraw()
     }
 
-    function drag(offset: number) {
-        if (reduced.matches) return
-        dragOffset = T.MathUtils.clamp(offset / stepPixels, -1, 1)
-        requestDraw()
+    function highlight(id: Model | null) {
+        highlighted = id
+        moving = true
     }
 
     function point(x: number, y: number) {
         if (!reduced.matches) pointer.set(x, y)
     }
 
-    function expand(open: boolean, race: HTMLElement | null) {
+    function focus(race: HTMLElement | null) {
         endFlight()
-        expanded = open
+        highlight(null)
+        replaying = racing && !!race
+        if (racing && !race) {
+            for (const object of objects) object.current.z = 0
+        }
         racing = !!race
-        if (race && !reduced.matches && visible) flight = startFlight(race, canvas)
+        layout()
+        if (race && !reduced.matches && visible) {
+            const car = objects.find(object => object.id === 'game')!
+            car.current.copy(car.target)
+            flight = startFlight(race, canvas, car.link)
+        }
         if (racing && !flight) renderer.clear()
-        if (reduced.matches || !visible) noteProgress = Number(open)
         requestDraw()
     }
 
     function onMotionChange() {
         endFlight()
         if (racing) renderer.clear()
+        pointer.set(0, 0)
         tilt.set(0, 0)
-        noteProgress = Number(expanded)
-        select(target)
+        layout()
     }
 
     function setVisible(inView: boolean) {
@@ -269,11 +260,12 @@ export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, i
             frame = 0
         } else requestDraw()
     }
-    const size = new ResizeObserver(resize)
+    const size = new ResizeObserver(layout)
     size.observe(canvas)
-    size.observe(center)
+    objects.forEach(({ link }) => size.observe(link))
     reduced.addEventListener('change', onMotionChange)
-    resize()
+    layout()
+    draw(performance.now())
 
     function dispose() {
         cancelAnimationFrame(frame)
@@ -291,5 +283,5 @@ export function createShowcase(canvas: HTMLCanvasElement, center: HTMLElement, i
         renderer.dispose()
     }
 
-    return { select, point, expand, drag, setVisible, dispose }
+    return { highlight, point, focus, setVisible, dispose }
 }

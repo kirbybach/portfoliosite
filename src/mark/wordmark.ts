@@ -1,47 +1,75 @@
 import * as THREE from 'three'
 import { SVGLoader } from 'three/addons/loaders/SVGLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
-import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js'
+import { makeGeometry, type LetterRequest } from './letters'
 import { styles } from './styles'
 
 export const start = { x: -0.34, y: -0.26 }
 
-function makeGeometry({ svg, bevel, side }: typeof styles[number]) {
-  const shapes = new SVGLoader().parse(svg).paths.flatMap(SVGLoader.createShapes)
-  const raw = new THREE.ExtrudeGeometry(shapes, {
-    depth: 300 - 2 * bevel, curveSegments: 8,
-    bevelSize: bevel, bevelThickness: bevel, bevelOffset: -bevel * 0.84, bevelSegments: 8,
-  })
-  // All styles share the same width, regardless of font metrics.
-  raw.computeBoundingBox()
-  const bounds = raw.boundingBox!
-  const scale = 5.06 / (bounds.max.x - bounds.min.x)
-  raw.center().rotateX(Math.PI).scale(scale, Math.min(scale, 1 / (bounds.max.y - bounds.min.y)), 0.001)
-  raw.deleteAttribute('uv')
-  raw.deleteAttribute('normal')
-  const geometry = mergeVertices(raw, 0.00001)
-  geometry.computeVertexNormals()
-  raw.dispose()
+function letterCache() {
+  const jobs = new Map<number, Promise<THREE.BufferGeometry>>()
+  const pending = new Map<number, { request: LetterRequest, resolve: (geometry: THREE.BufferGeometry) => void }>()
+  let worker: Worker | undefined
 
-  // Tint recessed edges and leave the front face bright.
-  const tint = new THREE.Color(side)
-  const positions = geometry.getAttribute('position')
-  const colors = new THREE.BufferAttribute(new Float32Array(positions.count * 3), 3)
-  for (let i = 0; i < positions.count; i++) {
-    const height = positions.getY(i)
-    const front = THREE.MathUtils.smoothstep(positions.getZ(i), -0.15, 0.15)
-    const shade = (0.85 + 0.5 * height) * (0.36 + 0.64 * front)
-    colors.setXYZ(i,
-      shade * THREE.MathUtils.lerp(tint.r, 1, front),
-      shade * THREE.MathUtils.lerp(tint.g, 1, front),
-      shade * THREE.MathUtils.lerp(tint.b, 1, front))
+  function finish(index: number, geometry: THREE.BufferGeometry) {
+    pending.get(index)?.resolve(geometry)
+    pending.delete(index)
   }
-  geometry.setAttribute('color', colors)
-  return geometry
+
+  function fallback() {
+    worker?.terminate()
+    worker = undefined
+    for (const [index, { request }] of pending) finish(index, makeGeometry(request))
+  }
+
+  try {
+    worker = new Worker(new URL('./letters.worker.ts', import.meta.url), { type: 'module' })
+    worker.onerror = event => {
+      event.preventDefault()
+      fallback()
+    }
+    worker.onmessage = ({ data: { index, position, normal, color, faces } }) => {
+      const geometry = new THREE.BufferGeometry()
+      geometry.setAttribute('position', new THREE.BufferAttribute(position, 3))
+      geometry.setAttribute('normal', new THREE.BufferAttribute(normal, 3))
+      geometry.setAttribute('color', new THREE.BufferAttribute(color, 3))
+      geometry.setIndex(new THREE.BufferAttribute(faces, 1))
+      finish(index, geometry)
+    }
+  } catch { /* Workers can be disabled independently of WebGL. */ }
+
+  function prepare(index: number) {
+    const previous = jobs.get(index)
+    if (previous) return previous
+    const { svg, bevel, side } = styles[index]
+    const shapes = new SVGLoader().parse(svg).paths.flatMap(SVGLoader.createShapes)
+    const request = { index, bevel, side, shapes: shapes.map(shape => shape.toJSON()) }
+    const job = new Promise<THREE.BufferGeometry>(resolve => {
+      pending.set(index, { request, resolve })
+      if (worker) worker.postMessage(request)
+      else finish(index, makeGeometry(request))
+    })
+    jobs.set(index, job)
+    return job
+  }
+
+  function dispose() {
+    worker?.terminate()
+    pending.clear()
+    jobs.forEach(job => void job.then(geometry => geometry.dispose()))
+  }
+
+  function warm(index: number) {
+    if (worker) void prepare(index)
+  }
+
+  return { prepare, dispose, warm }
 }
 
-export function createWordmark(canvas: HTMLCanvasElement, initial = 0) {
+export async function createWordmark(canvas: HTMLCanvasElement, initial = 0) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true })
+  const letters = letterCache()
+  const first = letters.prepare(initial)
   const scene = new THREE.Scene()
   const camera = new THREE.OrthographicCamera(-3, 3, 1.2, -1.2, 0.1, 20)
   camera.position.z = 8
@@ -59,24 +87,18 @@ export function createWordmark(canvas: HTMLCanvasElement, initial = 0) {
   const glint = new THREE.PointLight(0xffffff, 0, 3)
   scene.add(glint, key, new THREE.HemisphereLight(0xfffaff, 0x9096d8, 0.92))
 
-  const geometries = new Map<number, THREE.BufferGeometry>()
-  function prepare(index: number) {
-    if (!geometries.has(index)) geometries.set(index, makeGeometry(styles[index]))
-    return geometries.get(index)!
-  }
-
   const material = new THREE.MeshStandardMaterial({ metalness: 0.12, vertexColors: true })
-  const mark = new THREE.Mesh(prepare(initial), material)
+  const mark = new THREE.Mesh(await first, material)
   scene.add(mark)
 
-  function setStyle(index: number) {
+  function setStyle(index: number, geometry: THREE.BufferGeometry) {
     const style = styles[index]
-    mark.geometry = prepare(index)
+    mark.geometry = geometry
     material.color.set(style.ink)
     material.roughness = style.roughness
     mark.scale.z = style.depth / 30
   }
-  setStyle(initial)
+  setStyle(initial, mark.geometry)
 
   function draw({ x, y }: typeof start) {
     mark.rotation.set(x, y, 0.065, 'ZYX')
@@ -89,11 +111,11 @@ export function createWordmark(canvas: HTMLCanvasElement, initial = 0) {
   }
 
   function dispose() {
-    geometries.forEach((geometry) => geometry.dispose())
+    letters.dispose()
     material.dispose()
     environment.dispose()
     renderer.dispose()
   }
 
-  return { mark, renderer, glint, setStyle, prepare, draw, resize, dispose }
+  return { mark, renderer, glint, setStyle, prepare: letters.prepare, warm: letters.warm, draw, resize, dispose }
 }

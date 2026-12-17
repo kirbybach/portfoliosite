@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-export type WorkProps = { item?: string, onBack: () => void }
+export type WorkProps = { item?: string, onBack: () => void, highlighted?: string }
 
 type Entry = { id: string, title: string, subtitle: string, icon: ReactNode, date?: string }
 
@@ -12,7 +12,7 @@ type WorkNoteProps<T extends Entry> = WorkProps & {
     children: (entry: T) => ReactNode
 }
 
-export default function WorkNote<T extends Entry>({ title, entries, item, onBack, children }: WorkNoteProps<T>) {
+export default function WorkNote<T extends Entry>({ title, entries, item, onBack, highlighted, children }: WorkNoteProps<T>) {
     const section = title.toLowerCase()
     const selected = entries.find(entry => entry.id === item)
     const page = useRef<HTMLDivElement>(null)
@@ -51,7 +51,8 @@ export default function WorkNote<T extends Entry>({ title, entries, item, onBack
                     <ul className="work-list">
                         {entries.map(entry => (
                             <li key={entry.id}>
-                                <Link to={'#' + section + '/' + entry.id} state={{ fromWorkList: true }}>
+                                <Link to={'#' + section + '/' + entry.id} state={{ fromWorkList: true }}
+                                    data-highlight={highlighted === '#' + section + '/' + entry.id || undefined}>
                                     <span className="work-icon" aria-hidden="true">{entry.icon}</span>
                                     <span>
                                         <strong>{entry.title}</strong>
