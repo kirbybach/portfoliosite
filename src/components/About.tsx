@@ -11,9 +11,9 @@ import '../showcase/guess-pedal.css'
 const objects = [
     { id: 'about', title: 'About me', caption: 'Notre Dame CS ’28', color: '#efa91a', to: '#about/me' },
     { id: 'openai', title: 'OpenAI', caption: 'Campus Lead', color: '#18ad96', to: '#experience/openai' },
-    { id: 'kahua', title: 'Kahua', to: '#experience/kahua' },
+    { id: 'kahua', title: 'Kahua', caption: 'App Dev Intern', color: '#ff9826', to: '#experience/kahua' },
     { id: 'club', title: 'CS4Good', caption: 'President', color: '#fa7523', to: '#experience/cs4good' },
-    { id: 'rover', title: 'Rover House Cleaners', to: '#experience/rover' },
+    { id: 'rover', title: 'Rover House Cleaners', caption: 'Software Intern', color: '#58bfff', to: '#experience/rover' },
     { id: 'game', title: 'Guess Pedal', caption: 'My daily trivia race', color: '#ed4853', to: '#about/guess-pedal' },
     { id: 'projects', title: 'Projects', caption: 'Tools, bots & experiments', color: '#4585ef', to: '#projects' },
 ] as const
@@ -24,7 +24,7 @@ type SkyObject = typeof objects[number]
 type Selection = SkyObject['id'] | 'experience' | null
 
 function placement(object: SkyObject, selected: Selection) {
-    if (!selected || selected === 'game') return 'caption' in object ? 'orbit' : 'away'
+    if (!selected || selected === 'game') return 'orbit'
     if (selected === 'experience' && object.to.startsWith('#experience/')) return 'role'
     return object.id === selected ? 'solo' : 'away'
 }
@@ -98,7 +98,7 @@ export default function About({ work, item }: AboutProps) {
     }, [selected, racing, ready])
 
     useLayoutEffect(() => {
-        if (activeObject && 'caption' in activeObject) returnTo.current = activeObject.id
+        if (activeObject) returnTo.current = activeObject.id
         else if (work === 'projects') returnTo.current = 'projects'
         // WorkNote manages focus when moving between a list and its detail.
         if (work) return
@@ -165,20 +165,20 @@ export default function About({ work, item }: AboutProps) {
                             <Link key={id} to={to} data-object={id} data-state={state} className="sky-object"
                                 aria-label={state === 'role' ? title : undefined} inert={!interactive}
                                 state={state === 'role' ? { fromWorkList: true } : undefined}
-                                style={'color' in object ? { '--ink': object.color } as CSSProperties : undefined}>
+                                style={{ '--ink': object.color } as CSSProperties}>
                                 {!ready && state !== 'away' && !racing && (
                                     <span className="showcase-still" aria-hidden="true">
                                         {rendering === 'preview' && <img alt="" src={`/images/showcase/${id}.webp`} />}
                                     </span>
                                 )}
-                                {'caption' in object && <span className="sky-note">
+                                <span className="sky-note">
                                     {id === 'about' && <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" strokeWidth="2.6"
                                         strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                         <path d="M52 4C24 5 7 30 19 58M6 48L19 59L26 41" />
                                     </svg>}
                                     <span className="sky-title">{title}</span>
                                     <span className="sky-caption">{object.caption}</span>
-                                </span>}
+                                </span>
                             </Link>
                         )
                     })}

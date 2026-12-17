@@ -57,7 +57,7 @@
 /* Each link is centered on its orbit. Its width is one model unit, shared
    by the still render and the live Three.js scene. */
 .sky-object {
-    --piece: min(17cqw, 29cqh);
+    --piece: min(15cqw, 25cqh);
     position: absolute;
     translate: -50% -50%;
     display: block;
@@ -70,37 +70,52 @@
 
 .sky-object[data-object="about"] {
     left: 50%;
-    top: 49%;
-    width: calc(1.32 * var(--piece));
+    top: 47%;
+    width: calc(1.45 * var(--piece));
     --angle: 4deg;
 }
 
 .sky-object[data-object="openai"] {
-    left: 22%;
-    top: 20%;
+    left: 27%;
+    top: 15%;
     width: calc(.78 * var(--piece));
     --angle: -4deg;
 }
 
 .sky-object[data-object="club"] {
-    left: 18%;
-    top: 64%;
+    left: 11%;
+    top: 45%;
+    width: calc(.86 * var(--piece));
     aspect-ratio: 1.33;
     --angle: 3deg;
 }
 
+.sky-object[data-object="rover"] {
+    left: 28%;
+    top: 73%;
+    width: calc(.82 * var(--piece));
+    --angle: -2deg;
+}
+
 .sky-object[data-object="game"] {
-    left: 81%;
-    top: 25%;
+    left: 74%;
+    top: 17%;
     aspect-ratio: 1.36;
     --angle: 2deg;
 }
 
-.sky-object[data-object="projects"] {
-    left: 77%;
-    top: 68%;
-    width: calc(.94 * var(--piece));
+.sky-object[data-object="kahua"] {
+    left: 89%;
+    top: 48%;
+    width: calc(.74 * var(--piece));
     --angle: -3deg;
+}
+
+.sky-object[data-object="projects"] {
+    left: 71%;
+    top: 72%;
+    width: calc(.88 * var(--piece));
+    --angle: 3deg;
 }
 
 .showcase-still {
@@ -167,7 +182,7 @@
 @media (min-width: 741px) {
     [data-object="about"] .sky-note {
         top: calc(50% - 32cqh);
-        left: 79%;
+        left: 63%;
         translate: -50% -50%;
         text-align: left;
         padding: 0;
@@ -180,10 +195,11 @@
         right: 96%;
         top: 55%;
     }
-    [data-object="club"] .sky-note { left: 69%; }
-    [data-object="projects"] .sky-note { left: 71%; }
-    [data-object="game"] .sky-note { left: 58%; }
-    [data-object="openai"] .sky-note { left: 45%; }
+    [data-object="club"] .sky-note { left: 45%; }
+    [data-object="projects"] .sky-note { left: 66%; }
+    [data-object="game"] .sky-note { left: 60%; }
+    [data-object="openai"] .sky-note { left: 39%; }
+    [data-object="rover"] .sky-note { left: 57%; }
 }
 
 .sky-object:is(:hover, :focus-visible) .sky-note { rotate: 0deg; }
@@ -212,7 +228,6 @@
 .sky-object[data-object="kahua"][data-state="role"] { left: 36%; top: 39%; }
 [data-object="club"][data-state="role"] { left: 16%; top: 63%; width: min(15cqw, 25cqh); }
 .sky-object[data-object="rover"][data-state="role"] { left: 35%; top: 72%; }
-.sky-object:is([data-object="kahua"], [data-object="rover"])[data-state="away"] { left: 35%; top: 50%; }
 
 .showcase-paper:focus { outline: none; }
 
@@ -428,13 +443,14 @@
 @media (min-width: 741px) and (max-height: 680px) {
     .sky-note { font-size: 17px; }
     [data-object="about"] .sky-note { font-size: 20px; }
-    .sky-object[data-object="projects"] { top: 65%; }
-    .sky-object[data-object="game"] { top: 21%; }
+    .sky-object[data-object="game"] { top: 15%; }
+    .sky-object[data-object="projects"], .sky-object[data-object="rover"] { top: 70%; }
     .showcase[data-work] .showcase-paper { --paper-height: clamp(356px, 100svh - 148px, 465px); }
 }
 
 @media (max-width: 940px) {
     .showcase-stage { --size: 34vw; }
+    [data-object="game"] .sky-note { left: 50%; }
     .showcase-paper { left: 51%; width: 38%; padding: 34px 21px 19px; }
     .work-list a { gap: 9px; }
 }
@@ -446,13 +462,15 @@
         max-width: 530px;
     }
 
-    .sky-object { --piece: min(31cqw, 18cqh); }
-    .sky-object[data-object="openai"] { left: 22%; top: 13%; }
-    .sky-object[data-object="game"] { left: 76%; top: 14.5%; }
-    .sky-object[data-object="about"] { top: 44%; width: calc(1.14 * var(--piece)); --angle: -2deg; }
-    .sky-object[data-object="club"] { left: 22%; top: 79%; }
-    .sky-object[data-object="projects"] { left: 75%; top: 78%; }
-    .sky-note { font-size: clamp(14px, 4cqw, 18px); }
+    .sky-object { --piece: min(27cqw, 17cqh); }
+    .sky-object[data-object="openai"] { left: 25%; top: 12%; }
+    .sky-object[data-object="game"] { left: 74%; top: 12%; }
+    .sky-object[data-object="about"] { top: 40%; width: calc(1.08 * var(--piece)); --angle: -2deg; }
+    .sky-object[data-object="club"] { left: 15%; top: 50%; width: calc(.77 * var(--piece)); }
+    .sky-object[data-object="kahua"] { left: 85%; top: 50%; }
+    .sky-object[data-object="rover"] { left: 26.5%; top: 78%; }
+    .sky-object[data-object="projects"] { left: 75%; top: 77%; }
+    .sky-note { font-size: clamp(14px, 3.85cqw, 18px); }
     [data-object="about"] .sky-note { font-size: clamp(16px, 4.6cqw, 20px); }
     .sky-orbits { rotate: -7deg; }
     .sky-orbits ellipse { vector-effect: non-scaling-stroke; transform: translateY(20px) scale(1, 1.04); }
@@ -496,12 +514,10 @@
 }
 
 @media (max-width: 740px) and (max-height: 700px) {
-    .sky-object { --piece: min(30cqw, 17.5cqh); }
+    .sky-object { --piece: min(27cqw, 16cqh); }
     .sky-note { font-size: 14px; }
     [data-object="about"] .sky-note { font-size: 16px; }
-    .sky-object[data-object="game"] { top: 12%; }
     .sky-object[data-object="openai"] { top: 11%; }
-    .sky-object[data-object="about"] { top: 43%; }
 }
 
 @media (max-width: 370px), (min-width: 741px) and (max-width: 975px), (max-height: 706px) {
